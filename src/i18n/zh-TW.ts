@@ -420,7 +420,6 @@ export const zhTW: Partial<Record<TranslationKey, string>> = {
   "upcoming.daysAgo": "{count} 天前",
   "upcoming.past": "已過期（{count}）",
   "upcoming.unhandled": "未處理",
-  "upcoming.reminds": "{time} 提醒",
   "settings.upcomingName": "顯示即將到來",
   "settings.upcomingDesc": "在側欄日曆下方列出日曆所在年份尚未結束的提醒與活動，該年已過期的收在下方。",
   "command.revealSidebar": "顯示側欄日曆",

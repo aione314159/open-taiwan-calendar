@@ -20,6 +20,16 @@ const dateDistance = (date: string, today: string): string => {
   return t("upcoming.inDays", { count: days });
 };
 
+/** How close a date is, for the distance chip's colour: the nearer, the louder. */
+const nearness = (date: string, today: string): string => {
+  const days = diffDays(today, date);
+  if (days < 0) return "is-gone";
+  if (days === 0) return "is-today";
+  if (days <= 3) return "is-soon";
+  if (days <= 7) return "is-week";
+  return "is-later";
+};
+
 /** Entries grouped by a date key, the keys in the given order. */
 const groupBy = (
   events: CalendarEvent[],
@@ -87,8 +97,10 @@ const Upcoming: React.FC<{
   const renderGroup = ([date, entries]: [string, CalendarEvent[]], isPast: boolean) => (
     <div key={date} className={classNames("otc-upcoming-group", { "is-past": isPast })}>
       <div className="otc-upcoming-date">
-        {moment(date, "YYYY-MM-DD").format(t("dayPanel.dateFormat"))}
-        <span className="otc-upcoming-distance">{dateDistance(date, today)}</span>
+        <span className="otc-upcoming-day">{moment(date, "YYYY-MM-DD").format(t("dayPanel.dateFormat"))}</span>
+        <span className={classNames("otc-upcoming-distance", nearness(date, today))}>
+          {dateDistance(date, today)}
+        </span>
       </div>
       {entries.map((event) => {
         const ongoing = !isPast && event.start < today;
@@ -113,7 +125,8 @@ const Upcoming: React.FC<{
                   : t("event.dateRange", { start: shortDate(event.start), end: shortDate(event.end) }),
                 ongoing ? t("upcoming.ongoing") : "",
                 unhandled ? t("upcoming.unhandled") : "",
-                event.reminder ? t("upcoming.reminds", { time: event.reminder.time }) : "",
+                // The round dot already says "reminder"; the time is what is left to tell
+                event.reminder ? event.reminder.time : "",
               ]
                 .filter(Boolean)
                 .join(" · ")}

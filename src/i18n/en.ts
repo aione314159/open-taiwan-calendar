@@ -470,7 +470,6 @@ export const en = {
   "upcoming.daysAgo": "{count} d ago",
   "upcoming.past": "Past ({count})",
   "upcoming.unhandled": "Not handled",
-  "upcoming.reminds": "remind {time}",
   "settings.upcomingName": "Show what is coming up",
   "settings.upcomingDesc": "List the reminders and events still ahead in the year the calendar shows, with that year's past ones folded under them.",
   "command.revealSidebar": "Show the sidebar calendar",

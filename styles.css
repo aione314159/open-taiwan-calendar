@@ -2886,6 +2886,77 @@ body {
   color: var(--text-warning);
 }
 
+/* ---------- upcoming list layout
+   Two columns only: the left one reads date, then entries under it; the right
+   one holds nothing but reminder times. The distance sits beside its date as a
+   chip, so the right edge no longer alternates between "in 2 d" and "09:00". */
+.otc-upcoming .otc-upcoming-group + .otc-upcoming-group {
+  margin-top: 6px;
+}
+
+.otc-upcoming .otc-upcoming-date {
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--text-normal);
+  font-weight: var(--font-semibold);
+}
+
+.otc-upcoming .otc-upcoming-distance {
+  margin-left: 0;
+  padding: 0 6px;
+  border-radius: var(--radius-s);
+  font-size: var(--font-ui-smaller);
+  font-weight: var(--font-medium);
+  line-height: 18px;
+  color: var(--text-muted);
+  background: var(--background-modifier-hover);
+}
+
+/* Today and the next three days carry the accent; a week out is plain; later
+   is only text. Past dates take no chip at all. */
+.otc-upcoming .otc-upcoming-distance.is-today {
+  color: var(--text-on-accent);
+  background: var(--interactive-accent);
+}
+
+.otc-upcoming .otc-upcoming-distance.is-soon {
+  color: var(--text-accent);
+  background: hsla(var(--color-accent-hsl), 0.15);
+}
+
+.otc-upcoming .otc-upcoming-distance.is-later,
+.otc-upcoming .otc-upcoming-distance.is-gone {
+  padding: 0;
+  color: var(--text-faint);
+  background: transparent;
+}
+
+/* One 12px marker column, so a round reminder dot and an event bar leave
+   every title starting on the same line */
+.otc-upcoming .otc-upcoming-dot {
+  width: 8px;
+  height: 8px;
+  margin: 0 2px;
+}
+
+.otc-upcoming .otc-upcoming-dot.is-event {
+  width: 12px;
+  height: 4px;
+  margin: 0;
+  border-radius: 2px;
+}
+
+.otc-upcoming .otc-upcoming-meta {
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Running now: the row gets the hover tint, so it reads as "this is on" */
+.otc-upcoming .otc-upcoming-row.is-ongoing {
+  background: var(--background-modifier-hover);
+}
+
 .otc-event-list-panel .otc-event-list-empty {
   padding: 12px 4px;
 }
