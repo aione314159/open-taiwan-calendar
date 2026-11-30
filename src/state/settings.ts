@@ -90,8 +90,6 @@ export interface AppearanceSetting {
   dayPanelCollapsed: boolean;
   /** Whether the sidebar lists what is coming up below the grid. */
   upcoming: boolean;
-  /** How many days ahead that list looks, today included. */
-  upcomingDays: number;
   /** Whether that list is folded to its heading. */
   upcomingCollapsed: boolean;
   /** Whether the holiday statistics under the grid are folded to their heading. */
@@ -265,7 +263,6 @@ export const defaultSetting: PluginSetting = {
     dayPanel: true,
     dayPanelCollapsed: false,
     upcoming: true,
-    upcomingDays: 14,
     upcomingCollapsed: false,
     // Folded by default: a year's list of long weekends is a dozen lines, and
     // the grid is what the panel is opened for

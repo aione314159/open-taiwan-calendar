@@ -2854,7 +2854,8 @@ body {
 }
 
 .otc-event-list-panel .otc-event-past-toggle,
-.otc-event-list-modal .otc-event-past-toggle {
+.otc-event-list-modal .otc-event-past-toggle,
+.otc-upcoming .otc-event-past-toggle {
   height: 24px;
   margin: 4px 0 0;
   padding: 0 4px;
@@ -2865,8 +2866,24 @@ body {
 }
 
 .otc-event-list-panel .otc-event-past-toggle:hover,
-.otc-event-list-modal .otc-event-past-toggle:hover {
+.otc-event-list-modal .otc-event-past-toggle:hover,
+.otc-upcoming .otc-event-past-toggle:hover {
   background: var(--background-modifier-hover);
+}
+
+/* The upcoming list's fold line sits on the section's gutter, like its date lines */
+.otc-upcoming .otc-event-past-toggle {
+  padding: 0 4px 0 var(--otc-panel-gutter);
+}
+
+/* This year's finished entries under the upcoming list: faded like the list
+   panel's past rows; one never marked handled keeps a warning tint */
+.otc-upcoming-group.is-past {
+  opacity: 0.55;
+}
+
+.otc-upcoming-row.is-unhandled .otc-upcoming-meta {
+  color: var(--text-warning);
 }
 
 .otc-event-list-panel .otc-event-list-empty {
