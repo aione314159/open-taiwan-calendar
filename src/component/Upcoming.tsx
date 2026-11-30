@@ -35,13 +35,14 @@ const groupBy = (
 };
 
 /**
- * What is still ahead this year, below the sidebar grid, with this year's
- * finished entries folded under it.
+ * What is still ahead in the year the grid shows, below the sidebar grid, with
+ * that year's finished entries folded under it.
  *
  * A month grid shows next month's entries only after paging to it; this lists
- * them by date without leaving the current month. Ongoing entries are listed
- * under today. Finished ones (handled, or over) fold into one line, so a
- * reminder that went by unnoticed can still be found and opened.
+ * them by date without leaving the current month. The year follows the grid,
+ * so paging to another year lists that year. Ongoing entries are listed under
+ * today. Finished ones (handled, or over) fold into one line, so a reminder
+ * that went by unnoticed can still be found and opened.
  */
 const Upcoming: React.FC<{
   onEdit: (event: CalendarEvent) => void;
@@ -52,12 +53,14 @@ const Upcoming: React.FC<{
   const collapsed = useSetting((state) => state.appearance.upcomingCollapsed);
   const todayMoment = useToday();
   const [showPast, setShowPast] = useState(false);
+  const { listOpen, anchor } = useCalendarView();
   // The open list panel above already shows these entries
-  const listOpen = useCalendarView().listOpen;
   if (!show || listOpen) return null;
 
   const today = todayMoment.format("YYYY-MM-DD");
-  const year = todayMoment.year();
+  // The year the grid shows, not today's: paging to 2027 lists 2027
+  const year = Number(anchor.slice(0, 4));
+  const isThisYear = year === todayMoment.year();
   const first = `${year}-01-01`;
   const last = `${year}-12-31`;
   const ahead: CalendarEvent[] = [];
@@ -66,7 +69,13 @@ const Upcoming: React.FC<{
     if (event.end < first || event.start > last) continue;
     (phaseOf(event, today) === "past" ? past : ahead).push(event);
   }
-  const aheadGroups = groupBy(ahead, (event) => (event.start < today ? today : event.start), false);
+  // Under its start date, or under today once begun; never before the year's
+  // first day, for an entry that began in the year before
+  const aheadGroups = groupBy(
+    ahead,
+    (event) => [event.start, today, first].reduce((a, b) => (a > b ? a : b)),
+    false
+  );
   // Most recent first: what just went by is the likeliest one to look for
   const pastGroups = groupBy(past, (event) => event.start, true);
 
@@ -118,12 +127,12 @@ const Upcoming: React.FC<{
   return (
     <div className={classNames("otc-upcoming", { "is-collapsed": collapsed })}>
       <button type="button" className="otc-upcoming-head" aria-expanded={!collapsed} onClick={toggle}>
-        {t("upcoming.title", { year })}
+        {t(isThisYear ? "upcoming.title" : "upcoming.titleYear", { year })}
       </button>
       {!collapsed && (
         <>
           {aheadGroups.length === 0 ? (
-            <div className="otc-upcoming-empty">{t("upcoming.empty", { year })}</div>
+            <div className="otc-upcoming-empty">{t(isThisYear ? "upcoming.empty" : "upcoming.emptyYear", { year })}</div>
           ) : (
             aheadGroups.map((group) => renderGroup(group, false))
           )}
