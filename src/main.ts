@@ -11,6 +11,7 @@ import {
   startInlineReminders,
 } from "./event/inlineReminders";
 import { convertInline } from "./event/inlineConvert";
+import { startEventSections } from "./note/sections";
 import { startTaskStats } from "./note/taskStats";
 import { startActiveNoteTracking } from "./state/activeNote";
 import { InlineConvertModal } from "./view/InlineConvertModal";
@@ -313,6 +314,7 @@ export default class OpenTaiwanCalendarPlugin extends Plugin {
       refreshEvents(this.app);
       startInlineReminders(this);
       startTaskStats(this);
+      startEventSections(this);
       startActiveNoteTracking(this);
       // A reminder due at 09:00 in a vault that was not open at 09:00 has to
       // appear on opening rather than be skipped for the day

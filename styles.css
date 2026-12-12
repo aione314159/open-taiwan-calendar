@@ -2119,6 +2119,21 @@ body {
   font-size: var(--font-ui-smaller);
 }
 
+/* The note section a row was written under */
+.otc-section-tag {
+  flex: 0 1 auto;
+  max-width: 8em;
+  overflow: hidden;
+  padding: 0 6px;
+  border-radius: var(--radius-s);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-ui-smaller);
+  line-height: 18px;
+  color: var(--text-muted);
+  background: var(--background-modifier-hover);
+}
+
 /* ---------- to-do progress on the note dot */
 .otc-event-dot.is-note.has-open-tasks {
   background: transparent;

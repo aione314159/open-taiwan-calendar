@@ -5,6 +5,7 @@ import { phaseOf } from "../event/phase";
 import { useEvents } from "../event/store";
 import type { CalendarEvent } from "../event/types";
 import { t } from "../i18n";
+import { useEventSections } from "../note/sections";
 import { patchSettings, useSetting } from "../state/settings";
 import { useToday } from "./Calendar";
 import { useCalendarView } from "../state/view";
@@ -44,6 +45,14 @@ const groupBy = (
   return [...groups.entries()].sort(([a], [b]) => (newestFirst ? b.localeCompare(a) : a.localeCompare(b)));
 };
 
+/** The note section an entry or to-do was written under, as a small chip. */
+export const SectionTag: React.FC<{ section: string | null | undefined }> = ({ section }) =>
+  section ? (
+    <span className="otc-section-tag" title={section}>
+      {section}
+    </span>
+  ) : null;
+
 /**
  * What is still ahead in the year the grid shows, below the sidebar grid, with
  * that year's finished entries folded under it.
@@ -59,6 +68,7 @@ const Upcoming: React.FC<{
   onSaveSettings: () => void;
 }> = ({ onEdit, onSaveSettings }) => {
   const events = useEvents((state) => state);
+  const sections = useEventSections((state) => state);
   const show = useSetting((state) => state.appearance.upcoming);
   const collapsed = useSetting((state) => state.appearance.upcomingCollapsed);
   const todayMoment = useToday();
@@ -118,6 +128,7 @@ const Upcoming: React.FC<{
               style={{ "--otc-event-color": event.color } as React.CSSProperties}
             />
             <span className="otc-upcoming-title">{event.title}</span>
+            <SectionTag section={sections[event.id]} />
             <span className="otc-upcoming-meta">
               {[
                 event.start === event.end

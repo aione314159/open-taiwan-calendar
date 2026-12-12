@@ -9,11 +9,13 @@ import type { CalendarEvent } from "../event/types";
 import { getRocFestivalLabel } from "../holiday/rocHoliday";
 import { t } from "../i18n";
 import { buildLunarFields } from "../note/format";
+import { sectionsByLine, useEventSections } from "../note/sections";
 import { useTaskStats } from "../note/taskStats";
 import { useNotes } from "../state/notes";
 import { useSelectedDate } from "../state/selection";
 import { patchSettings, useSetting } from "../state/settings";
 import { moment } from "../util/moment";
+import { SectionTag } from "./Upcoming";
 
 /** How many open to-dos the panel lists before saying "and N more". */
 const MAX_TASKS = 10;
@@ -39,7 +41,8 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
   const events = useEvents((state) => state);
   const notes = useNotes((state) => state);
   const counts = useTaskStats((state) => state[day]);
-  const [tasks, setTasks] = useState<Array<{ line: number; text: string }>>([]);
+  const sections = useEventSections((state) => state);
+  const [tasks, setTasks] = useState<Array<{ line: number; text: string; section: string | null }>>([]);
 
   const date = moment(day, "YYYY-MM-DD");
   let file: TFile | null = null;
@@ -58,10 +61,12 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
     }
     void actions.readFile(file).then((content) => {
       if (cancelled) return;
-      const found: Array<{ line: number; text: string }> = [];
-      content.split("\n").forEach((text, line) => {
+      const lines = content.split("\n");
+      const sectionOf = sectionsByLine(lines);
+      const found: Array<{ line: number; text: string; section: string | null }> = [];
+      lines.forEach((text, line) => {
         const match = OPEN_TASK.exec(text);
-        if (match) found.push({ line, text: match[1] });
+        if (match) found.push({ line, text: match[1], section: sectionOf[line] });
       });
       setTasks(found);
     });
@@ -105,6 +110,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
                   style={{ "--otc-event-color": event.color } as React.CSSProperties}
                 />
                 <span className="otc-upcoming-title">{event.title}</span>
+                <SectionTag section={sections[event.id]} />
                 <span className="otc-upcoming-meta">{formatReminderSummary(event.reminder)}</span>
               </button>
             ))
@@ -131,6 +137,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
                 >
                   <span className="otc-day-panel-box" aria-hidden="true" />
                   <span className="otc-upcoming-title">{task.text}</span>
+                  <SectionTag section={task.section} />
                 </button>
               ))}
               {tasks.length > MAX_TASKS && (
