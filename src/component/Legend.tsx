@@ -53,7 +53,11 @@ const Legend: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     {
       key: "today",
       label: "legend.today",
-      render: () => <span className="otc-cell otc-day is-today otc-legend-cell" />,
+      render: () => (
+        <span className="otc-cell otc-day is-today otc-legend-cell">
+          <span className="otc-day-number">12</span>
+        </span>
+      ),
     },
     {
       key: "holiday",

@@ -309,14 +309,9 @@ body.theme-dark {
   box-shadow: var(--otc-highlight);
 }
 
-/* Today and the open note are marked by a glass capsule instead of a frame
-   and a top bar. The frame colours (holiday / make-up day) stay as they are. */
-.otc-style-liquid .otc-cell.is-today:not(.span-left):not(.span-right) {
-  border-radius: 999px;
-  background: var(--otc-glass-mark);
-  box-shadow: var(--otc-highlight);
-}
-
+/* The open note is marked by a glass capsule instead of a top bar. Today needs
+   no capsule of its own: its number circle is the same in every style. The
+   frame colours (holiday / make-up day) stay as they are. */
 .otc-style-liquid .otc-day.is-active-note {
   border-radius: 999px;
   background: var(--otc-glass-cell-open);
@@ -1833,7 +1828,7 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
    the question the grid is scanned for.
    Deliberately ahead of the today / holiday / workday rules: those three carry
    their own border colour and must keep it, so a day that is both still reads
-   as today (blue frame) while the wash says there is something on it. */
+   as a holiday (red frame) while the wash says there is something on it. */
 .otc-day.has-event {
   border-color: var(--color-orange);
   background: color-mix(in srgb, var(--color-orange) 12%, transparent);
@@ -1845,13 +1840,36 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   background: var(--nav-item-background-hover);
 }
 
-.otc-cell.is-today {
-  border-color: var(--text-accent);
-  color: var(--otc-text-blue);
+/* Today is the one day whose number sits in a filled circle; no other state uses
+   one. The circle is the number element itself and is exactly as tall as the
+   number's own line (18px), so it takes no room from the lunar line below it
+   and the rows stay level. The digits are a step smaller than on other days to
+   fit two of them inside 18px. White on the darkened accent is the same pair
+   the badges use, 4.6:1 or better in light and dark. */
+.otc-calendar {
+  --otc-today-font: 14px;
 }
 
-.otc-cell.is-today .otc-lunar {
-  color: var(--otc-text-blue);
+.otc-compact {
+  --otc-today-font: 12px;
+}
+
+.otc-day.is-today .otc-day-number {
+  box-sizing: border-box;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 1px;
+  border-radius: 50%;
+  background: var(--otc-badge-bg-blue);
+  color: var(--otc-on-badge, #fff);
+  font-size: var(--otc-today-font);
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+}
+
+.otc-settings .otc-style-preview {
+  --otc-today-font: 11px;
 }
 
 .otc-cell.is-weekend {
@@ -3014,6 +3032,11 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   height: 16px;
   padding: 0;
   margin: 0;
+}
+
+/* The today sample holds the number circle, which is taller than the frame sample */
+.otc-legend .otc-cell.otc-legend-cell.is-today {
+  height: 20px;
 }
 
 .otc-legend-marks {

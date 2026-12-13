@@ -177,7 +177,6 @@ const DayCell: React.FC<DayCellProps> = ({
   // A day is never both a holiday and a make-up workday, so at most two of
   // these are ever present at once
   const badges: Array<[string, string]> = [
-    ...(isToday ? [["today", t("calendar.badgeToday")] as [string, string]] : []),
     ...(isHoliday && !isWork ? [["holiday", t("calendar.badgeHoliday")] as [string, string]] : []),
     ...(isWork ? [["workday", t("calendar.badgeWorkday")] as [string, string]] : []),
   ];
