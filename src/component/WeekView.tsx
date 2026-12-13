@@ -28,7 +28,7 @@ export interface WeekViewProps {
   /** Up / Down / PageUp / PageDown on a heading; returns whether it took the key. */
   rowKey: (event: React.KeyboardEvent, date: Moment) => boolean;
   /** What clicking an entry does: the same as clicking it in the day panel. */
-  onEditEvent: (event: CalendarEvent) => void;
+  onOpenEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
   className: string;
   /** Unique per calendar, for the headings' accessible names. */
   labelPrefix: string;
@@ -52,7 +52,7 @@ const WeekView: React.FC<WeekViewProps> = ({
   hasNote,
   handlers,
   rowKey,
-  onEditEvent,
+  onOpenEvent,
   className,
   labelPrefix,
 }) => (
@@ -108,7 +108,7 @@ const WeekView: React.FC<WeekViewProps> = ({
                   "is-continued": event.start < iso,
                 })}
                 aria-label={t("week.itemLabel", { title: event.title, date: dateLabel })}
-                onClick={() => onEditEvent(event)}
+                onClick={(click) => onOpenEvent(event, click.currentTarget)}
               >
                 <span
                   className="otc-week-item-dot"

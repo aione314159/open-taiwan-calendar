@@ -56,8 +56,8 @@ export interface DayCellActions {
   /** Arrow keys and friends. Returns whether the key was handled. */
   dayKey: (event: React.KeyboardEvent, date: Moment) => boolean;
   contextMenu: (event: React.MouseEvent, date: Moment, disabled: boolean) => void;
-  /** A title chip was clicked: open that entry, as the day panel does. */
-  openEvent: (event: CalendarEvent) => void;
+  /** A title chip was clicked: show that entry's info card beside it. */
+  openEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
   /** The "N more" chip was clicked: select the day, which the day panel follows. */
   selectDay: (iso: string) => void;
 }
@@ -317,7 +317,7 @@ const DayCell: React.FC<DayCellProps> = ({
                 // reach the cell, which would open or create its note
                 onClick={(click) => {
                   click.stopPropagation();
-                  actions.current.openEvent(event);
+                  actions.current.openEvent(event, click.currentTarget);
                 }}
                 onDoubleClick={(click) => click.stopPropagation()}
                 onKeyDown={(key) => key.stopPropagation()}

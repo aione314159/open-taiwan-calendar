@@ -611,4 +611,5 @@ export const zhTW: Partial<Record<TranslationKey, string>> = {
   "eventList.moreActions": "更多動作",
   "eventList.close": "關閉清單",
   "eventList.tabAll": "提醒與活動",
+  "popover.days": "共 {count} 天",
 };

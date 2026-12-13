@@ -17,7 +17,7 @@ import { formatUi } from "../util/uiMoment";
 import { useLocale } from "../i18n/useLocale";
 
 /** How far a date is from today, for the group's date line. */
-const dateDistance = (date: string, today: string): string => {
+export const dateDistance = (date: string, today: string): string => {
   const days = diffDays(today, date);
   if (days === 0) return t("reminder.dueToday");
   if (days === 1) return t("upcoming.tomorrow");
@@ -65,11 +65,12 @@ export const SectionTag: React.FC<{ section: string | null | undefined }> = ({ s
  * that went by unnoticed can still be found and opened.
  */
 const Upcoming: React.FC<{
-  onEdit: (event: CalendarEvent) => void;
+  /** A row was clicked: show the entry's info card beside it. */
+  onOpenEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
   /** Opens the full list: what the "N more" line does. */
   onShowAll: () => void;
   onSaveSettings: () => void;
-}> = ({ onEdit, onShowAll, onSaveSettings }) => {
+}> = ({ onOpenEvent, onShowAll, onSaveSettings }) => {
   useLocale();
   const instance = useId().replace(/:/g, "");
   const bodyId = `otc-upcoming-${instance}`;
@@ -131,7 +132,7 @@ const Upcoming: React.FC<{
             key={event.id}
             type="button"
             className={classNames("otc-upcoming-row", { "is-ongoing": ongoing, "is-unhandled": unhandled })}
-            onClick={() => onEdit(event)}
+            onClick={(click) => onOpenEvent(event, click.currentTarget)}
           >
             <span
               className={classNames("otc-upcoming-dot", { "is-event": event.reminder === null })}
