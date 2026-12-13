@@ -443,9 +443,16 @@ export default class MainSettingTable extends PluginSettingTab {
    * tears the row down. Unmounting is deferred by a tick: React refuses to
    * unmount a root while it is still rendering, and the teardown can be
    * triggered from inside a render pass.
+   *
+   * The root gets a host element of its own rather than the row. update()
+   * reuses the row element, and the next render empties it before the
+   * deferred unmount runs; with the root on the row itself, React then tried
+   * to remove nodes that empty() had already removed (NotFoundError). Emptying
+   * now detaches the old host whole, and the old root tears down inside it.
    */
   private renderReact(el: HTMLElement, node: ReactNode): () => void {
-    const root = createRoot(el);
+    const host = el.createDiv({ cls: "otc-react-host" });
+    const root = createRoot(host);
     root.render(node);
     return () => {
       window.setTimeout(() => root.unmount(), 0);
