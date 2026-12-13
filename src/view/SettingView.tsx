@@ -16,6 +16,7 @@ import UiStyleCards from "../component/UiStyleCards";
 // dependency (and import-x/no-cycle lets it through for the same reason)
 import type OpenTaiwanCalendarPlugin from "src/main";
 import { DotSize, LayoutMode, TOOLBAR_BUTTONS, UiStyle } from "src/state/settings";
+import { toolbarPlacement } from "src/state/settings";
 import type { ToolbarSetting } from "src/state/settings";
 import type { RocHolidayEntry } from "src/holiday/types";
 import { readPath } from "src/util/object";
@@ -266,7 +267,7 @@ export default class MainSettingTable extends PluginSettingTab {
       case "appearance.toolbar.theme": {
         const button = key.split(".")[2] as keyof ToolbarSetting;
         this.plugin.writeOptions(() => ({
-          appearance: { toolbar: { [button]: value as boolean } },
+          appearance: { toolbar: { [button]: toolbarPlacement(value, button) } },
         }));
         break;
       }
@@ -570,7 +571,15 @@ export default class MainSettingTable extends PluginSettingTab {
         ...TOOLBAR_BUTTONS.map((button) => ({
           name: t(TOOLBAR_LABELS[button]),
           desc: t("settings.toolbarButtonDesc"),
-          control: { type: "toggle" as const, key: `appearance.toolbar.${button}` },
+          control: {
+            type: "dropdown" as const,
+            key: `appearance.toolbar.${button}`,
+            options: {
+              bar: t("settings.toolbarPlaceBar"),
+              menu: t("settings.toolbarPlaceMenu"),
+              hidden: t("settings.toolbarPlaceHidden"),
+            },
+          },
         })),
         {
           name: t("settings.weekColumnName"),

@@ -30,7 +30,8 @@ import { noteExists } from "../note/noteOps";
 import { granularityDisabledHint } from "../note/periodicNotes";
 import { useNotes } from "../state/notes";
 import type { NoteIndex } from "../state/notes";
-import { DotSize, LayoutMode, useSetting } from "../state/settings";
+import { DotSize, LayoutMode, toolbarPlacement, useSetting } from "../state/settings";
+import type { ToolbarSetting } from "../state/settings";
 import { pageTurn } from "../util/pageTurn";
 import { resolveGridShortcut } from "./gridShortcuts";
 import { createWheelNavigator } from "../util/wheelNav";
@@ -42,7 +43,7 @@ import { getLocale, t } from "../i18n";
 import type { TranslationKey } from "../i18n";
 import DayCell from "./DayCell";
 import type { DayCellActions } from "./DayCell";
-import { setTooltip } from "obsidian";
+import { Menu, setIcon, setTooltip } from "obsidian";
 import IconButton from "./IconButton";
 import JumpToDate from "./JumpToDate";
 import Legend from "./Legend";
@@ -195,7 +196,6 @@ const Calendar: React.FC<CalendarProps> = ({
   const ignoredDuplicates = useSetting((state) => state.ignoredDuplicates);
   const taskProgress = useSetting((state) => state.appearance.taskProgress);
   const toolbar = useSetting((state) => state.appearance.toolbar);
-  const anyToolbarButton = Object.values(toolbar).some(Boolean);
   const weekColumnSetting = useSetting((state) => state.appearance.weekColumn);
   // 0 = Sunday, 1 = Monday, as moment's day() counts
   const firstDow = useSetting((state) => state.appearance.weekStart) === "sunday" ? 0 : 1;
@@ -343,14 +343,19 @@ const Calendar: React.FC<CalendarProps> = ({
 
   const closeLegend = useCallback(() => {
     setLegendOpen(false);
-    rootRef.current?.querySelector<HTMLButtonElement>(".otc-legend-button")?.focus();
+    // The legend lives in the "more" menu unless it was put on the bar
+    rootRef.current
+      ?.querySelector<HTMLButtonElement>(".otc-legend-button, .otc-more-button")
+      ?.focus();
   }, []);
 
   const closeJump = useCallback(() => {
     setJumpOpen(false);
     // Back to the button that opened it, so keyboard users are not dropped at
     // the top of the document
-    rootRef.current?.querySelector<HTMLButtonElement>(".otc-jump-button")?.focus();
+    rootRef.current
+      ?.querySelector<HTMLButtonElement>(".otc-jump-button, .otc-more-button")
+      ?.focus();
   }, []);
 
   const shift = (direction: 1 | -1, unit: "month" | "year") =>
@@ -824,6 +829,77 @@ const Calendar: React.FC<CalendarProps> = ({
     ["year", t("calendar.modeYear"), () => setMode("year"), mode === "year"],
   ];
 
+  /**
+   * Every toolbar action in one table, so the bar and the "more" menu build
+   * from the same definitions and cannot drift apart.
+   */
+  const buttonSpecs: Record<
+    keyof ToolbarSetting,
+    { icon: string; label: string; className?: string; active?: boolean; onClick: () => void }
+  > = {
+    settings: {
+      icon: "settings",
+      label: t("calendar.settings"),
+      className: "otc-settings-open",
+      onClick: onOpenSettings,
+    },
+    addEvent: {
+      icon: "calendar-plus",
+      label: t("command.quickAddEvent"),
+      // Today rather than the month being browsed: the button is a shortcut
+      // for "put this somewhere", and the dialog's date fields are right there
+      // for anything else. Right-clicking a cell adds one on a specific day.
+      onClick: () => onAddEvent(moment()),
+    },
+    eventList: {
+      icon: "list-checks",
+      label: t("command.showEventList"),
+      className: "otc-list-button",
+      active: view.listOpen,
+      onClick: onShowEventList,
+    },
+    jump: {
+      icon: "calendar-search",
+      label: t("jump.title"),
+      className: "otc-jump-button",
+      onClick: () => setJumpOpen((open) => !open),
+    },
+    legend: {
+      icon: "help-circle",
+      label: t("legend.title"),
+      className: "otc-legend-button",
+      onClick: () => setLegendOpen((open) => !open),
+    },
+    // The icon shows what the click switches to, not what is on now: a sun
+    // while dark reads as "go light", which is the question the user is
+    // answering when they reach for it.
+    theme: {
+      icon: isDark ? "sun" : "moon",
+      label: t("calendar.toggleColorScheme"),
+      onClick: onToggleColorScheme,
+    },
+  };
+  const BUTTON_ORDER: Array<keyof ToolbarSetting> = ["addEvent", "eventList", "jump", "legend", "theme", "settings"];
+  const placementOf = (button: keyof ToolbarSetting) => toolbarPlacement(toolbar?.[button], button);
+  const barButtons = BUTTON_ORDER.filter((button) => placementOf(button) === "bar");
+  const menuButtons = BUTTON_ORDER.filter((button) => placementOf(button) === "menu");
+
+  /** Obsidian's own menu: arrow keys, Enter and Escape come with it. */
+  const openMoreMenu = (target: HTMLElement): void => {
+    const menu = new Menu();
+    menuButtons.forEach((button) => {
+      // Settings sits apart from the actions above it
+      if (button === "settings" && menuButtons.length > 1) menu.addSeparator();
+      const spec = buttonSpecs[button];
+      menu.addItem((item) => {
+        item.setTitle(spec.label).setIcon(spec.icon).onClick(spec.onClick);
+        if (button === "eventList") item.setChecked(!!spec.active);
+      });
+    });
+    const box = target.getBoundingClientRect();
+    menu.showAtPosition({ x: box.right, y: box.bottom }, target.ownerDocument);
+  };
+
   return (
     <div
       ref={rootRef}
@@ -832,131 +908,9 @@ const Calendar: React.FC<CalendarProps> = ({
       })}
     >
       <div className="otc-toolbar">
-        {/* Grouped so the three sit together on the left. Left loose in a
-            space-between row, the middle one drifts to the centre and reads as
-            unrelated to the other two. */}
-        {/* Each button can be switched off in the settings; with none left the
-            group is not drawn at all, so the mode switch keeps its place */}
-        {anyToolbarButton && (
-        <div className="otc-toolbar-actions">
-          {toolbar.settings && (
-          <IconButton
-            icon="settings"
-            label={t("calendar.settings")}
-            className="otc-settings-button"
-            onClick={onOpenSettings}
-          />
-          )}
-          {toolbar.addEvent && (
-          <IconButton
-            icon="calendar-plus"
-            label={t("command.quickAddEvent")}
-            className="otc-settings-button"
-            // Today rather than the month being browsed: the button is a
-            // shortcut for "put this somewhere", and the dialog's date fields
-            // are right there for anything else. Right-clicking a cell is the
-            // way to add one on a specific day.
-            onClick={() => onAddEvent(moment())}
-          />
-          )}
-          {toolbar.jump && (
-          <IconButton
-            icon="calendar-search"
-            label={t("jump.title")}
-            className="otc-settings-button otc-jump-button"
-            onClick={() => setJumpOpen((open) => !open)}
-          />
-          )}
-          {/* The icon shows what the click switches to, not what is on now: a
-              sun while dark reads as "go light", which is the question the user
-              is answering when they reach for it. */}
-          {toolbar.legend && (
-          <IconButton
-            icon="help-circle"
-            label={t("legend.title")}
-            className="otc-settings-button otc-legend-button"
-            onClick={() => setLegendOpen((open) => !open)}
-          />
-          )}
-          {toolbar.theme && (
-          <IconButton
-            icon={isDark ? "sun" : "moon"}
-            label={t("calendar.toggleColorScheme")}
-            className="otc-settings-button"
-            onClick={onToggleColorScheme}
-          />
-          )}
-        </div>
-        )}
-        <div className="otc-toolbar-right">
-        {/* Next to Today: both are about what the panel below shows */}
-        {toolbar.eventList && (
-          <IconButton
-            icon="list-checks"
-            label={t("command.showEventList")}
-            className={classNames("otc-settings-button", "otc-list-button", {
-              "is-active": view.listOpen,
-            })}
-            onClick={onShowEventList}
-          />
-        )}
-        <button
-          type="button"
-          className={classNames("otc-today-button", { "is-away": awayFromToday })}
-          aria-label={t("calendar.todayHint")}
-          ref={(el) => {
-            if (el) setTooltip(el, t("calendar.todayHint"));
-          }}
-          onClick={goToToday}
-        >
-          {t("calendar.modeToday")}
-        </button>
-        <div className="otc-modes" role="group">
-          {modeButtons.map(([key, label, onPick, active]) => (
-            <button
-              key={key}
-              type="button"
-              className={classNames("otc-mode-button", { "is-active": active })}
-              aria-pressed={active}
-              onClick={onPick}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-        </div>
-      </div>
-
-      {legendOpen && <Legend onClose={closeLegend} />}
-
-      {jumpOpen && (
-        <JumpToDate
-          anchor={anchor}
-          daily={notes[NoteType.DAILY]}
-          monthly={notes[NoteType.MONTHLY]}
-          onPick={(month, day) => {
-            setAnchor(month);
-            setMode("month");
-            setFlashIso(day);
-            setJumpOpen(false);
-          }}
-          onClose={closeJump}
-        />
-      )}
-
-      <div className="otc-nav">
-        <IconButton
-          icon="chevrons-left"
-          label={t("calendar.prevYear")}
-          className="otc-nav-button"
-          onClick={() => shift(-1, "year")}
-        />
-        <IconButton
-          icon="chevron-left"
-          label={t("calendar.prevMonth")}
-          className="otc-nav-button"
-          onClick={() => shift(-1, "month")}
-        />
+        {/* One row, Apple Calendar style: the heading on the left, the
+            controls on the right. The heading shrinks (and ends in an
+            ellipsis) before any control wraps. */}
         <div className="otc-nav-title">
           <div className="otc-title-row">
             {titleParts.map(([type, label]) => {
@@ -987,19 +941,98 @@ const Calendar: React.FC<CalendarProps> = ({
           </div>
           <div className="otc-title-lunar">{formatLabel(anchor)}</div>
         </div>
-        <IconButton
-          icon="chevron-right"
-          label={t("calendar.nextMonth")}
-          className="otc-nav-button"
-          onClick={() => shift(1, "month")}
-        />
-        <IconButton
-          icon="chevrons-right"
-          label={t("calendar.nextYear")}
-          className="otc-nav-button"
-          onClick={() => shift(1, "year")}
-        />
+        <div className="otc-toolbar-right">
+          {(barButtons.length > 0 || menuButtons.length > 0) && (
+            <div className="otc-toolbar-actions">
+              {barButtons.map((button) => {
+                const spec = buttonSpecs[button];
+                return (
+                  <IconButton
+                    key={button}
+                    icon={spec.icon}
+                    label={spec.label}
+                    className={classNames("otc-settings-button", spec.className, {
+                      "is-active": spec.active,
+                    })}
+                    onClick={spec.onClick}
+                  />
+                );
+              })}
+              {menuButtons.length > 0 && (
+                <button
+                  type="button"
+                  className="otc-settings-button otc-more-button"
+                  aria-label={t("calendar.moreActions")}
+                  aria-haspopup="menu"
+                  ref={(el) => {
+                    if (!el) return;
+                    setIcon(el, "more-horizontal");
+                    setTooltip(el, t("calendar.moreActions"));
+                  }}
+                  onClick={(event) => openMoreMenu(event.currentTarget)}
+                />
+              )}
+            </div>
+          )}
+          {/* Previous, Today, next: one group, so the arrows never drift apart
+              from the button they flank */}
+          <div className="otc-nav-group" role="group">
+            <IconButton
+              icon="chevron-left"
+              label={t("calendar.prevMonth")}
+              className="otc-nav-button"
+              onClick={() => shift(-1, mode === "year" ? "year" : "month")}
+            />
+            <button
+              type="button"
+              className={classNames("otc-today-button", { "is-away": awayFromToday })}
+              aria-label={t("calendar.todayHint")}
+              ref={(el) => {
+                if (el) setTooltip(el, t("calendar.todayHint"));
+              }}
+              onClick={goToToday}
+            >
+              {t("calendar.modeToday")}
+            </button>
+            <IconButton
+              icon="chevron-right"
+              label={t("calendar.nextMonth")}
+              className="otc-nav-button"
+              onClick={() => shift(1, mode === "year" ? "year" : "month")}
+            />
+          </div>
+          <div className="otc-modes" role="group">
+            {modeButtons.map(([key, label, onPick, active]) => (
+              <button
+                key={key}
+                type="button"
+                className={classNames("otc-mode-button", { "is-active": active })}
+                aria-pressed={active}
+                onClick={onPick}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
+
+      {legendOpen && <Legend onClose={closeLegend} />}
+
+      {jumpOpen && (
+        <JumpToDate
+          anchor={anchor}
+          daily={notes[NoteType.DAILY]}
+          monthly={notes[NoteType.MONTHLY]}
+          onPick={(month, day) => {
+            setAnchor(month);
+            setMode("month");
+            setFlashIso(day);
+            setJumpOpen(false);
+          }}
+          onClose={closeJump}
+        />
+      )}
 
       <div
         ref={bodyRef}
