@@ -21,8 +21,8 @@
    / holiday rules in the Calendar section at the end of this file.
    ============================================================ */
 body {
-  --otc-text-red: color-mix(in srgb, var(--color-red) 96%, black); /* light 4.51:1 (4.54:1 as measured) */
-  --otc-text-blue: color-mix(in srgb, var(--text-accent) 83%, black); /* light 4.56:1 */
+  --otc-text-red: color-mix(in srgb, var(--color-red) 78%, black); /* light: lunar/number text 5.86:1 on the worst day cell (was 4.18:1) */
+  --otc-text-blue: color-mix(in srgb, var(--text-accent) 60%, black); /* light: 4.82:1 or better in every style over the worst ground */
   --otc-badge-bg-red: color-mix(in srgb, var(--color-red) 95%, black); /* light badge background, white text, 4.60:1 */
   --otc-badge-bg-blue: color-mix(in srgb, var(--text-accent) 80%, black); /* light badge background, white text, 4.83:1 */
   --otc-on-badge: #ffffff; /* text colour on a badge; contrast baselines are in the --otc-badge-bg-* comments above */
@@ -165,12 +165,12 @@ body.theme-dark {
   /* The corrected red is calibrated against the plain primary background; a
      frosted card over the leaf colour and the aura is darker than that, so the
      red steps one notch deeper (light) or lighter (dark) here */
-  --otc-text-red: color-mix(in srgb, var(--color-red) 85%, black);
+  --otc-text-red: color-mix(in srgb, var(--color-red) 78%, black);
   --otc-panel-inset: 8px;
 }
 
 .theme-dark .otc-style-translucent {
-  --otc-text-red: color-mix(in srgb, var(--color-red) 90%, white);
+  --otc-text-red: color-mix(in srgb, var(--color-red) 65%, white);
   --otc-shadow-card: 0 0 0 1px var(--otc-border), 0 4px 16px color-mix(in srgb, black 30%, transparent);
 }
 
@@ -264,7 +264,7 @@ body.theme-dark {
   --otc-card-tail: 8px;
   --otc-card-divider: transparent;
   --otc-panel-inset: 8px;
-  --otc-text-red: color-mix(in srgb, var(--color-red) 85%, black); /* see the note under translucent */
+  --otc-text-red: color-mix(in srgb, var(--color-red) 78%, black); /* see the note under translucent */
 }
 
 .theme-dark .otc-style-liquid {
@@ -280,7 +280,7 @@ body.theme-dark {
   --otc-glass-mark: color-mix(in srgb, var(--interactive-accent) 6%, transparent);
   --otc-glass-open: color-mix(in srgb, white 16%, transparent);
   --otc-glass-cell-open: transparent; /* a lighter fill under red text would drop it below 4.5:1; the ring and highlight carry the mark */
-  --otc-text-red: color-mix(in srgb, var(--color-red) 90%, white);
+  --otc-text-red: color-mix(in srgb, var(--color-red) 65%, white);
 }
 
 /* Capsule controls: the shapes come from the radius tokens; what is left here
@@ -558,10 +558,10 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 }
 
 .theme-dark {
-  --otc-text-red: var(--color-red); /* dark: the native value already clears 4.72:1, so it is left alone */
-  --otc-text-blue: color-mix(in srgb, var(--text-accent) 92%, white); /* dark 4.56:1 */
+  --otc-text-red: color-mix(in srgb, var(--color-red) 65%, white); /* dark: 6.47:1 on the worst day cell (was 4.38:1); lifts themes whose red is dark (Minimal was 3.52:1) */
+  --otc-text-blue: color-mix(in srgb, var(--text-accent) 70%, white); /* dark: 4.76:1 or better in every style over the worst ground */
   --otc-badge-bg-red: color-mix(in srgb, var(--color-red) 85%, black); /* dark badge background, white text, 4.61:1 (native was only 3.45:1) */
-  --otc-badge-bg-blue: color-mix(in srgb, var(--text-accent) 90%, black); /* dark badge background, white text, 4.84:1 (native was only 4.05:1) */
+  --otc-badge-bg-blue: color-mix(in srgb, var(--text-accent) 75%, black); /* dark badge background, white text, 4.62:1 (90% measured only 3.35:1 with the default accent) */
 }
 
 .otc-floating-panel {
@@ -1905,8 +1905,11 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 .otc-calendar {
   /* Mixed from the theme's own text and background rather than taken from
      --text-muted, which some themes set lighter than 4.5:1 (#7f7f7f on white
-     is 3.9:1). 65% of the text colour measures 5.9:1 light, 4.9:1 dark. */
-  --otc-text-faded: color-mix(in srgb, var(--text-normal) 65%, var(--otc-bg-1));
+     is 3.9:1). 88% of the text colour (65% measured only 2.89:1 under the
+     Catppuccin light theme, whose text and background are close in lightness)
+     is at least 4.82:1 light and 6.06:1 dark across the default theme,
+     Minimal, Things and Catppuccin, in all three styles. */
+  --otc-text-faded: color-mix(in srgb, var(--text-normal) 88%, var(--otc-bg-1));
 }
 
 .otc-cell.is-outside:not(.is-weekend):not(.is-holiday),
