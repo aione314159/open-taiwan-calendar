@@ -4187,6 +4187,9 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 
 .otc-chips {
   grid-column: 1 / -1;
+  /* Fill the cell's second row even while empty: the row count is measured
+     from this box's height, so a content-sized box would measure 0 forever */
+  align-self: stretch;
   display: flex;
   flex-direction: column;
   gap: var(--otc-chip-gap);
