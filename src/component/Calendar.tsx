@@ -211,6 +211,9 @@ const Calendar: React.FC<CalendarProps> = ({
   const uiStyle = useSetting((state) => state.appearance.uiStyle);
   const reduceTransparency = useSetting((state) => state.appearance.reduceTransparency);
   const holidayOverrides = useSetting((state) => state.holidayOverrides);
+  // Only the exact value "select" turns the new behaviour on; anything else a
+  // hand-edited data.json might hold keeps the long-standing click-opens-note
+  const selectOnClick = useSetting((state) => state.dayClickAction) === "select";
 
   // The colour scheme is Obsidian's state, so it is read from Obsidian on every
   // change rather than mirrored into React state. A toggle made in the command
@@ -410,6 +413,9 @@ const Calendar: React.FC<CalendarProps> = ({
             onCreateQuietly(date);
             return;
           }
+          // "Only select": a plain click stops at the selection above. Ctrl/Cmd
+          // still opens a split, because asking for one is not a casual click.
+          if (selectOnClick && type === NoteType.DAILY && !event.ctrlKey && !event.metaKey) return;
           openOrCreateNote(
             date,
             type,
@@ -417,6 +423,15 @@ const Calendar: React.FC<CalendarProps> = ({
             event.ctrlKey || event.metaKey ? "split" : false
           );
         },
+        // Only registered in "only select" mode, where a double-click is how
+        // a day's note is opened. The click handler has already selected it.
+        onDoubleClick:
+          selectOnClick && type === NoteType.DAILY
+            ? (event: React.MouseEvent<HTMLDivElement>) => {
+                if (event.altKey) return;
+                openOrCreateNote(date, type, index, event.ctrlKey || event.metaKey ? "split" : false);
+              }
+            : undefined,
         onContextMenu: (event) => {
           event.preventDefault();
           onContextMenu(event.nativeEvent, date, type, index);
@@ -444,6 +459,7 @@ const Calendar: React.FC<CalendarProps> = ({
       onHoverPreview,
       hoverPreview,
       onCreateQuietly,
+      selectOnClick,
     ]
   );
 
@@ -542,6 +558,7 @@ const Calendar: React.FC<CalendarProps> = ({
         disabled={dayDisabled}
         disabledHint={dailyDisabledHint}
         hoverPreview={hoverPreview}
+        doubleClickOpens={selectOnClick}
         events={eventsByDay.get(iso) ?? NO_ITEMS}
         inline={inlineByDay.get(iso) ?? NO_ITEMS}
         tasks={taskProgress && hasNote ? taskStats[iso] : undefined}

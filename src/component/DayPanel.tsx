@@ -26,6 +26,7 @@ export interface DayPanelActions {
   onEdit: (event: CalendarEvent) => void;
   onOpenLine: (file: TFile, line: number) => void;
   onCreateNote: (day: string) => void;
+  onOpenNote: (day: string) => void;
   readFile: (file: TFile) => Promise<string>;
   onSaveSettings: () => void;
 }
@@ -38,6 +39,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
   const show = useSetting((state) => state.appearance.dayPanel);
   const collapsed = useSetting((state) => state.appearance.dayPanelCollapsed);
   const overrides = useSetting((state) => state.holidayOverrides);
+  const selectOnClick = useSetting((state) => state.dayClickAction) === "select";
   const day = useSelectedDate();
   const events = useEvents((state) => state);
   const notes = useNotes((state) => state);
@@ -115,6 +117,15 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
                 <span className="otc-upcoming-meta">{formatReminderSummary(event.reminder)}</span>
               </button>
             ))
+          )}
+          {file && selectOnClick && (
+            <button
+              type="button"
+              className="otc-day-panel-create"
+              onClick={() => actions.onOpenNote(day)}
+            >
+              {t("dayPanel.openNote")}
+            </button>
           )}
           {!file ? (
             <button

@@ -75,6 +75,8 @@ export interface DayCellProps {
   disabled: boolean;
   disabledHint: string | undefined;
   hoverPreview: boolean;
+  /** Clicks only select, so a double-click is what opens the note. */
+  doubleClickOpens: boolean;
   events: readonly CalendarEvent[];
   inline: readonly InlineReminder[];
   tasks: TaskCount | undefined;
@@ -145,6 +147,7 @@ const DayCell: React.FC<DayCellProps> = ({
   disabled,
   disabledHint,
   hoverPreview,
+  doubleClickOpens,
   events,
   inline,
   tasks,
@@ -229,6 +232,11 @@ const DayCell: React.FC<DayCellProps> = ({
       data-iso={iso}
       tabIndex={isRoving ? 0 : -1}
       onClick={disabled ? undefined : (event) => actions.current.handlers(date).onClick?.(event)}
+      onDoubleClick={
+        doubleClickOpens && !disabled
+          ? (event) => actions.current.handlers(date).onDoubleClick?.(event)
+          : undefined
+      }
       onMouseOver={
         // Left off entirely rather than attached and made to return early: the
         // popup belongs to Obsidian and is triggered by the event this handler
