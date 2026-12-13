@@ -2741,9 +2741,14 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 }
 
 .otc-upcoming-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+  /* Dot, title, section tag, time. The tag track sizes between the tag's
+     readable minimum and its cap, so it gives way before it is crushed; the
+     narrow variant further down moves it to a second line instead. */
+  --otc-row-lh: 18px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "dot title tag meta";
+  align-items: start;
   width: 100%;
   height: auto;
   padding: 3px 8px;
@@ -2765,22 +2770,37 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   background: var(--otc-event-color);
 }
 
+/* Up to two lines, then an ellipsis; the full text is in the tooltip when cut */
 .otc-upcoming-title {
-  flex: 1 1 auto;
+  grid-area: title;
+  min-width: 0;
+  margin-left: 8px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  line-height: var(--otc-row-lh);
 }
 
+/* The time is never cut and never wrapped: it stays at the end of line one */
 .otc-upcoming-meta {
-  flex: 0 0 auto;
+  grid-area: meta;
+  margin-left: 8px;
+  white-space: nowrap;
+  line-height: var(--otc-row-lh);
   color: var(--text-muted);
   font-size: var(--font-ui-smaller);
 }
 
 /* The note section a row was written under */
 .otc-section-tag {
-  flex: 0 1 auto;
+  grid-area: tag;
+  box-sizing: border-box;
+  margin-left: 8px;
+  /* Four full-width characters or eight half-width ones stay readable; past
+     the cap it is cut with an ellipsis */
+  min-width: calc(4.5em + 12px);
   max-width: 8em;
   overflow: hidden;
   padding: 0 6px;
@@ -3454,7 +3474,7 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   height: auto;
   min-height: 24px;
   padding: 2px var(--otc-panel-gutter);
-  gap: 8px;
+  gap: 0;
   border-radius: var(--radius-s);
   background: transparent;
   box-shadow: none;
@@ -4278,4 +4298,60 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 .otc-chip-more:focus-visible {
   outline: 2px solid color-mix(in srgb, var(--text-accent) 70%, var(--text-normal) 30%);
   outline-offset: 1px;
+}
+
+/* ============================================================
+   List rows (day panel and "coming up"): title up to two lines, the section
+   tag with a readable minimum, the time fixed at the end of the first line.
+   ============================================================ */
+.otc-day-panel,
+.otc-upcoming {
+  container: otc-list / inline-size;
+}
+
+/* The dot lines up with the first line of text, however tall the row grows */
+.otc-day-panel .otc-upcoming-row .otc-upcoming-dot,
+.otc-upcoming .otc-upcoming-row .otc-upcoming-dot {
+  --otc-dot-h: 8px;
+  grid-area: dot;
+  align-self: start;
+  margin-top: calc((var(--otc-row-lh) - var(--otc-dot-h)) / 2);
+}
+
+.otc-day-panel .otc-upcoming-row .otc-upcoming-dot.is-event {
+  --otc-dot-h: 6px;
+}
+
+.otc-upcoming .otc-upcoming-row .otc-upcoming-dot.is-event {
+  --otc-dot-h: 4px;
+}
+
+.otc-day-panel .otc-upcoming-row .otc-day-panel-box {
+  grid-area: dot;
+  align-self: start;
+  margin-top: calc((var(--otc-row-lh) - 10px) / 2);
+}
+
+.otc-day-panel .otc-upcoming-row .otc-section-tag,
+.otc-upcoming .otc-upcoming-row .otc-section-tag {
+  align-self: start;
+  line-height: var(--otc-row-lh);
+}
+
+/* Not enough width for title and tag side by side: the whole tag moves to a
+   second line, right-aligned, instead of being squeezed to one character */
+@container otc-list (max-width: 320px) {
+  .otc-day-panel .otc-upcoming-row,
+  .otc-upcoming .otc-upcoming-row {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "dot title meta"
+      ". tag tag";
+  }
+
+  .otc-day-panel .otc-upcoming-row .otc-section-tag,
+  .otc-upcoming .otc-upcoming-row .otc-section-tag {
+    justify-self: end;
+    margin-top: 2px;
+  }
 }

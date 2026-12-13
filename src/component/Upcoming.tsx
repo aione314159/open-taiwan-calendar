@@ -8,6 +8,7 @@ import { t } from "../i18n";
 import { useEventSections } from "../note/sections";
 import { patchSettings, useSetting } from "../state/settings";
 import { useToday } from "./Calendar";
+import TruncatedText from "./TruncatedText";
 import Collapse from "./Collapse";
 import { useCalendarView } from "../state/view";
 import { moment } from "../util/moment";
@@ -48,11 +49,7 @@ const groupBy = (
 
 /** The note section an entry or to-do was written under, as a small chip. */
 export const SectionTag: React.FC<{ section: string | null | undefined }> = ({ section }) =>
-  section ? (
-    <span className="otc-section-tag" title={section}>
-      {section}
-    </span>
-  ) : null;
+  section ? <TruncatedText className="otc-section-tag" text={section} /> : null;
 
 /**
  * What is still ahead in the year the grid shows, below the sidebar grid, with
@@ -128,7 +125,7 @@ const Upcoming: React.FC<{
               className={classNames("otc-upcoming-dot", { "is-event": event.reminder === null })}
               style={{ "--otc-event-color": event.color } as React.CSSProperties}
             />
-            <span className="otc-upcoming-title">{event.title}</span>
+            <TruncatedText className="otc-upcoming-title" text={event.title} />
             <SectionTag section={sections[event.id]} />
             <span className="otc-upcoming-meta">
               {[
