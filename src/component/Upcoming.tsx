@@ -5,6 +5,9 @@ import { formatRowTime } from "../event/eventTime";
 import { normalizeUpcomingLimit, normalizeUpcomingRange, selectUpcoming } from "../event/upcoming";
 import { useDisplayEvents } from "../event/displayEvents";
 import type { CalendarEvent } from "../event/types";
+import type { ExternalEvent } from "../sync/external";
+import { useExternalEvents } from "../sync/externalStore";
+import { formatEventTime } from "../event/eventTime";
 import { t } from "../i18n";
 import { useEventSections } from "../note/sections";
 import { patchSettings, useSetting } from "../state/settings";
@@ -71,15 +74,18 @@ export const SectionTag: React.FC<{ section: string | null | undefined }> = ({ s
 const Upcoming: React.FC<{
   /** A row was clicked: show the entry's info card beside it. */
   onOpenEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
+  /** A row of an external calendar was clicked: show its read-only card. */
+  onOpenExternal: (event: ExternalEvent, anchor: HTMLElement) => void;
   /** Opens the full list: what the "N more" line does. */
   onShowAll: () => void;
   onSaveSettings: () => void;
-}> = ({ onOpenEvent, onShowAll, onSaveSettings }) => {
+}> = ({ onOpenEvent, onOpenExternal, onShowAll, onSaveSettings }) => {
   useLocale();
   const instance = useId().replace(/:/g, "");
   const bodyId = `otc-upcoming-${instance}`;
   const pastId = `otc-upcoming-past-${instance}`;
   const events = useDisplayEvents();
+  const externalAll = useExternalEvents();
   const sections = useEventSections((state) => state);
   const categories = useSetting((state) => state.categories);
   const show = useSetting((state) => state.appearance.upcoming);
@@ -105,6 +111,13 @@ const Upcoming: React.FC<{
     limit,
   });
   const past = selection.past;
+  // External events listed under the same dates, in a group of their own below
+  // the entries: the ones that are not over, inside the same window
+  const windowEnd =
+    range === "year" ? `${year}-12-31` : moment(today, "YYYY-MM-DD").add(range === "7d" ? 6 : 29, "day").format("YYYY-MM-DD");
+  const externalAhead = externalAll
+    .filter((e) => e.end >= today && e.end >= first && e.start <= windowEnd)
+    .sort((a, b) => a.start.localeCompare(b.start) || (a.startTime ?? "").localeCompare(b.startTime ?? ""));
   // Under its start date, or under today once begun; never before the year's
   // first day, for an entry that began in the year before
   const aheadGroups = groupBy(
@@ -185,7 +198,7 @@ const Upcoming: React.FC<{
         controls={bodyId}
       />
       <Collapse open={!collapsed} id={bodyId}>
-          {aheadGroups.length === 0 ? (
+          {aheadGroups.length === 0 && externalAhead.length === 0 ? (
             <div className="otc-upcoming-empty">
               {range === "7d"
                 ? t("upcoming.empty7d")
@@ -195,6 +208,39 @@ const Upcoming: React.FC<{
             </div>
           ) : (
             aheadGroups.map((group) => renderGroup(group, false))
+          )}
+          {externalAhead.length > 0 && (
+            <div className="otc-upcoming-group is-external">
+              <div className="otc-upcoming-date">
+                <span className="otc-upcoming-day">{t("external.upcomingTitle")}</span>
+              </div>
+              {externalAhead.slice(0, limit > 0 ? limit : undefined).map((event) => (
+                <button
+                  key={`${event.sourceId}|${event.uid}@${event.start}`}
+                  type="button"
+                  className="otc-upcoming-row is-external"
+                  onClick={(click) => onOpenExternal(event, click.currentTarget)}
+                >
+                  <span
+                    className="otc-upcoming-dot is-external"
+                    style={{ "--otc-event-color": event.color } as React.CSSProperties}
+                  />
+                  <TruncatedText className="otc-upcoming-title" text={event.title} />
+                  <span className="otc-section-tag otc-source-tag" title={t("external.readOnly")}>
+                    <span aria-hidden="true">🔒 </span>
+                    {event.sourceName}
+                  </span>
+                  <span className="otc-upcoming-meta">
+                    {[
+                      shortDate(event.start) + (event.start === event.end ? "" : `–${shortDate(event.end)}`),
+                      event.start >= today ? formatEventTime(event) : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                </button>
+              ))}
+            </div>
           )}
           {selection.moreAhead > 0 && (
             <button type="button" className="otc-upcoming-more" onClick={onShowAll}>

@@ -1,4 +1,4 @@
-import { App, PluginSettingTab, Setting, setIcon } from "obsidian";
+import { App, Notice, PluginSettingTab, Setting, setIcon } from "obsidian";
 import type { SettingDefinitionItem, SettingGroupItem } from "obsidian";
 
 import { NoteType } from "../enum";
@@ -36,6 +36,9 @@ import type { TranslationKey } from "src/i18n";
 import { LATEST_OFFICIAL_YEAR } from "src/holiday/rocHolidayData";
 import type { NoteConfigItem } from "src/enum/noteConfig";
 import { DailySetupModal } from "./DailySetupModal";
+import { IcsFilePicker } from "./ImportIcsModal";
+import type { ExternalCalendarSetting, ExternalStatus } from "src/sync/external";
+import { externalStatusStore } from "src/sync/externalStore";
 import { markSettingRowShapes } from "./settingRowShape";
 
 // Default height/width ratio of the floating panel, keeping the original
@@ -155,12 +158,26 @@ export default class MainSettingTable extends PluginSettingTab {
      *
      * Registered through the plugin so the subscription ends when it unloads.
      */
+    this.watchExternalStatus();
     plugin.register(
       eventsStore.watch(() => {
         try {
           this.update();
         } catch {
           // The tab has no rendered container until Obsidian has shown it once
+        }
+      })
+    );
+  }
+
+  /** Redraw when a source finishes loading, so its status line is current. */
+  private watchExternalStatus(): void {
+    this.plugin.register(
+      externalStatusStore.watch(() => {
+        try {
+          this.update();
+        } catch {
+          // Not rendered yet
         }
       })
     );
@@ -175,6 +192,7 @@ export default class MainSettingTable extends PluginSettingTab {
       this.holidayGroup(),
       this.eventsGroup(),
       this.categoriesGroup(),
+      this.externalGroup(),
       this.eventListGroup(),
       this.noteGroup(),
     ];
@@ -1210,6 +1228,146 @@ export default class MainSettingTable extends PluginSettingTab {
                   this.update();
                 })
             );
+          },
+        },
+      ],
+    };
+  }
+
+  /** Replace the external calendar list and save: the one write every source row goes through. */
+  private writeExternal(next: ExternalCalendarSetting[]): void {
+    this.plugin.writeOptions(() => ({ externalCalendars: next }));
+    this.plugin.saveOptions();
+  }
+
+  private patchExternal(id: string, patch: Partial<Omit<ExternalCalendarSetting, "id" | "kind">>): void {
+    this.writeExternal(
+      this.plugin.options.externalCalendars.map((c) => (c.id === id ? { ...c, ...patch } : c))
+    );
+  }
+
+  /** The line under a source's name: where it reads from, and how that is going. */
+  private externalDescription(config: ExternalCalendarSetting): string {
+    const status: ExternalStatus | undefined = externalStatusStore.read()[config.id];
+    let state: string;
+    if (!config.enabled) state = t("settings.externalStatusOff");
+    else if (!status || status.state === "loading") state = t("settings.externalStatusLoading");
+    else if (status.state === "ok") state = t("settings.externalStatusOk", { count: status.count });
+    else if (status.state === "missing") state = t("settings.externalStatusMissing");
+    else if (status.state === "unauthorized") state = t("settings.externalStatusUnauthorized");
+    else if (status.state === "unavailable") state = t("settings.externalStatusUnavailable");
+    else state = t("settings.externalStatusUnreadable");
+    return [config.path, state].filter(Boolean).join(" · ");
+  }
+
+  /**
+   * The external calendars card: read-only sources shown beside the user's own
+   * entries. A row has the same shape as a category row (a name field that owns
+   * the control track, with the colour, show/hide and remove buttons in a column
+   * in front of it), so its field is as wide as every other field on the page.
+   */
+  private externalGroup(): SettingDefinitionItem {
+    const sources = this.plugin.options.externalCalendars;
+    return {
+      type: "group",
+      cls: "otc-card",
+      items: [
+        this.cardHead(
+          "calendar-range",
+          t("settings.externalCardTitle"),
+          t("settings.externalCardSubtitle")
+        ),
+        ...(sources.length === 0
+          ? [
+              this.paragraph(t("settings.externalEmpty"), (el) => {
+                el.setText(t("settings.externalEmpty"));
+              }),
+            ]
+          : sources.map((config) => ({
+              name: config.name,
+              render: (setting: Setting) => {
+                setting.settingEl.addClass("otc-category-row");
+                setting.setName(t("settings.externalRowName"));
+                setting.setDesc(this.externalDescription(config));
+                setting.addText((text) => {
+                  text.inputEl.setAttr("aria-label", t("settings.externalNameLabel"));
+                  text.inputEl.maxLength = 60;
+                  text
+                    .setPlaceholder(t("settings.categoryNamePlaceholder"))
+                    .setValue(config.name)
+                    .onChange((value) => {
+                      const name = value.replace(/\s+/g, " ").trim();
+                      if (name) this.patchExternal(config.id, { name });
+                    });
+                });
+                setting.addColorPicker((picker) =>
+                  picker.setValue(config.color).onChange((color) =>
+                    this.patchExternal(config.id, { color })
+                  )
+                );
+                setting.addExtraButton((button) =>
+                  button
+                    .setIcon(config.enabled ? "eye" : "eye-off")
+                    .setTooltip(t(config.enabled ? "settings.externalHide" : "settings.externalShow"))
+                    .onClick(() => {
+                      this.patchExternal(config.id, { enabled: !config.enabled });
+                      this.update();
+                    })
+                );
+                setting.addExtraButton((button) =>
+                  button
+                    .setIcon("trash-2")
+                    .setTooltip(t("settings.externalRemove"))
+                    .onClick(() => {
+                      this.writeExternal(
+                        this.plugin.options.externalCalendars.filter((c) => c.id !== config.id)
+                      );
+                      this.update();
+                    })
+                );
+                const tools = setting.settingEl.createDiv({ cls: "otc-category-tools" });
+                setting.controlEl
+                  .querySelectorAll(':scope > input[type="color"], :scope > .clickable-icon')
+                  .forEach((el) => tools.appendChild(el));
+                setting.settingEl.insertBefore(tools, setting.controlEl);
+              },
+            }))),
+        {
+          name: t("settings.externalAddFile"),
+          searchable: false,
+          render: (setting: Setting) => {
+            setting
+              .setName(t("settings.externalAddFile"))
+              .setDesc(t("settings.externalAddFileDesc"))
+              .addButton((button) =>
+                button
+                  .setButtonText(t("settings.externalAddFile"))
+                  .setCta()
+                  .onClick(() => {
+                    const files = this.app.vault
+                      .getFiles()
+                      .filter((f) => f.extension.toLowerCase() === "ics");
+                    if (files.length === 0) {
+                      new Notice(t("import.noFiles"));
+                      return;
+                    }
+                    new IcsFilePicker(this.app, files, (file) => {
+                      const list = this.plugin.options.externalCalendars;
+                      this.writeExternal([
+                        ...list,
+                        {
+                          id: crypto.randomUUID(),
+                          kind: "file",
+                          name: file.basename,
+                          color: CATEGORY_PALETTE[list.length % CATEGORY_PALETTE.length],
+                          enabled: true,
+                          path: file.path,
+                        },
+                      ]);
+                      this.update();
+                    }).open();
+                  })
+              );
           },
         },
       ],

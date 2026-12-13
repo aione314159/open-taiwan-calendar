@@ -41,6 +41,7 @@ const Legend: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     { key: "event", label: "legend.event", render: () => dot("is-event", eventColor) },
     { key: "handled", label: "legend.handled", render: () => dot("is-done", reminderColor) },
     { key: "inline", label: "legend.inline", render: () => dot("is-inline") },
+    { key: "external", label: "legend.external", render: () => dot("is-external", eventColor) },
     {
       key: "more",
       label: "legend.more",

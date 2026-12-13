@@ -2,8 +2,9 @@ import React from "react";
 import classNames from "classnames";
 import type { Moment } from "src/util/moment";
 import type { CalendarEvent } from "../event/types";
+import type { ExternalEvent } from "../sync/external";
 import { NO_ITEMS } from "../event/dayIndex";
-import { formatRowTime } from "../event/eventTime";
+import { formatEventTime, formatRowTime } from "../event/eventTime";
 import type { RocHolidayEntry } from "../holiday/types";
 import { t } from "../i18n";
 import { formatUi } from "../util/uiMoment";
@@ -20,6 +21,8 @@ export interface WeekViewProps {
   flashIso: string | null;
   overrides: Record<number, RocHolidayEntry[]>;
   eventsByDay: Map<string, CalendarEvent[]>;
+  /** The read-only events of external calendars, by day. */
+  externalByDay: Map<string, ExternalEvent[]>;
   /** Open and done to-do counts per day, when the setting shows them. */
   taskStats: Record<string, TaskCount> | undefined;
   /** Whether a daily note exists for the day. */
@@ -30,6 +33,8 @@ export interface WeekViewProps {
   rowKey: (event: React.KeyboardEvent, date: Moment) => boolean;
   /** What clicking an entry does: the same as clicking it in the day panel. */
   onOpenEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
+  /** Clicking an external event shows its read-only card. */
+  onOpenExternal: (event: ExternalEvent, anchor: HTMLElement) => void;
   className: string;
   /** Unique per calendar, for the headings' accessible names. */
   labelPrefix: string;
@@ -49,11 +54,13 @@ const WeekView: React.FC<WeekViewProps> = ({
   flashIso,
   overrides,
   eventsByDay,
+  externalByDay,
   taskStats,
   hasNote,
   handlers,
   rowKey,
   onOpenEvent,
+  onOpenExternal,
   className,
   labelPrefix,
 }) => (
@@ -62,6 +69,7 @@ const WeekView: React.FC<WeekViewProps> = ({
       const iso = date.format("YYYY-MM-DD");
       const { dateStr, isWork, isHoliday } = formatDate(date, overrides);
       const entries = eventsByDay.get(iso) ?? NO_ITEMS;
+      const external = externalByDay.get(iso) ?? NO_ITEMS;
       const open = taskStats?.[iso]?.open ?? 0;
       const dayHandlers = handlers(date);
       const dateLabel = formatUi(date, t("tooltip.dateFormat"));
@@ -75,7 +83,7 @@ const WeekView: React.FC<WeekViewProps> = ({
             "is-weekend": !isWork && (date.day() === 0 || date.day() === 6),
             "is-selected": iso === selectedIso,
             "is-flash": iso === flashIso,
-            "is-empty": entries.length === 0 && open === 0,
+            "is-empty": entries.length === 0 && external.length === 0 && open === 0,
           })}
         >
           <div
@@ -96,7 +104,7 @@ const WeekView: React.FC<WeekViewProps> = ({
             {hasNote(date) && <span className="otc-week-note-dot" aria-hidden="true" />}
           </div>
           <div className="otc-week-items">
-            {entries.length === 0 && open === 0 && (
+            {entries.length === 0 && external.length === 0 && open === 0 && (
               <span className="otc-week-none">{t("week.noEntries")}</span>
             )}
             {entries.map((event) => (
@@ -119,6 +127,24 @@ const WeekView: React.FC<WeekViewProps> = ({
                 {(event.startTime || event.reminder) && (
                   <span className="otc-week-item-time">{formatRowTime(event)}</span>
                 )}
+              </button>
+            ))}
+            {external.map((event) => (
+              <button
+                key={`${event.sourceId}|${event.uid}@${event.start}`}
+                type="button"
+                className={classNames("otc-week-item", "is-external", { "is-continued": event.start < iso })}
+                aria-label={t("external.itemLabel", { title: event.title, source: event.sourceName })}
+                onClick={(click) => onOpenExternal(event, click.currentTarget)}
+              >
+                <span
+                  className="otc-week-item-dot is-external"
+                  style={{ "--otc-event-color": event.color } as React.CSSProperties}
+                />
+                <span className="otc-week-item-title">{event.title}</span>
+                <span className="otc-week-item-time">
+                  {[event.start === iso ? formatEventTime(event) : "", event.sourceName].filter(Boolean).join(" · ")}
+                </span>
               </button>
             ))}
             {open > 0 && <span className="otc-week-tasks">{t("week.openTasks", { count: open })}</span>}

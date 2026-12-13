@@ -2,6 +2,7 @@ import { NOTE_TYPES, NoteType } from "../enum";
 import type { Category } from "../event/categories";
 import { ReminderChannel } from "../event/types";
 import type { RocHolidayEntry } from "../holiday/types";
+import type { ExternalCalendarSetting } from "../sync/external";
 import { deepMerge } from "../util/object";
 import { Store, useStoreValue } from "./store";
 
@@ -277,6 +278,12 @@ export type PluginSetting = Record<NoteType, NoteConfig> & {
    */
   hiddenCategories: string[];
   /**
+   * Read-only calendars shown beside the user's own entries (an `.ics` file in
+   * the vault, or the macOS Calendar app). Nothing from them is written into a
+   * note. None by default, so the calendar looks exactly as it did.
+   */
+  externalCalendars: ExternalCalendarSetting[];
+  /**
    * Which reminders have already fired, keyed by `<event id>#<offset>` and
    * holding the `YYYY-MM-DD` they fired on.
    *
@@ -408,6 +415,7 @@ export const defaultSetting: PluginSetting = {
   },
   categories: [],
   hiddenCategories: [],
+  externalCalendars: [],
   reminderState: {},
   lastSweepDate: "",
   snoozeState: {},

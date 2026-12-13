@@ -20,6 +20,9 @@ import { useDisplayEvents } from "../event/displayEvents";
 import { sortForDay } from "../event/store";
 import { indexByDate, indexByRange, NO_ITEMS } from "../event/dayIndex";
 import { useInlineReminders } from "../event/inlineReminders";
+import { externalOnDay } from "../sync/external";
+import type { ExternalEvent } from "../sync/external";
+import { useExternalEvents } from "../sync/externalStore";
 import { useTaskStats } from "../note/taskStats";
 import { useActiveNote } from "../state/activeNote";
 import { selectDate, useSelectedDate } from "../state/selection";
@@ -184,6 +187,8 @@ export interface CalendarProps {
   onOpenSettings: () => void;
   /** Shows an entry's info card beside the clicked chip or row. */
   onOpenEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
+  /** Shows the read-only info card of an external calendar's event. */
+  onOpenExternal: (event: ExternalEvent, anchor: HTMLElement) => void;
   /** An entry row was dropped on a day: moves the entry (by id) to start there. */
   onMoveEvent: (id: string, start: string) => void;
   /** Opens the quick-add dialog with the clicked day already filled in. */
@@ -211,6 +216,7 @@ const Calendar: React.FC<CalendarProps> = ({
   isNoteTypeEnabled,
   onOpenSettings,
   onOpenEvent,
+  onOpenExternal,
   onMoveEvent,
   onAddEvent,
   onCreateQuietly,
@@ -628,6 +634,14 @@ const Calendar: React.FC<CalendarProps> = ({
     return index;
   }, [events, gridFirstIso, gridLastIso]);
   const inlineByDay = useMemo(() => indexByDate(inlineReminders), [inlineReminders]);
+  // External calendars are bucketed on their own: they are drawn as a separate,
+  // read-only layer and never mixed into the entries above
+  const externalEvents = useExternalEvents();
+  const externalByDay = useMemo(() => {
+    const index = indexByRange(externalEvents, gridFirstIso, gridLastIso);
+    for (const [day, list] of index) index.set(day, externalOnDay(list, day));
+    return index;
+  }, [externalEvents, gridFirstIso, gridLastIso]);
 
   const monthsOfYear = useMemo(() => {
     const january = anchor.clone().startOf("year");
@@ -698,6 +712,7 @@ const Calendar: React.FC<CalendarProps> = ({
     },
     dayKey,
     openEvent: onOpenEvent,
+    openExternal: onOpenExternal,
     moveEvent: onMoveEvent,
     selectDay: (iso) => selectDate(iso),
     contextMenu: (event, date, disabled) => {
@@ -734,6 +749,7 @@ const Calendar: React.FC<CalendarProps> = ({
         lastDow={lastDow}
         doubleClickOpens={selectOnClick}
         events={eventsByDay.get(iso) ?? NO_ITEMS}
+        external={externalByDay.get(iso) ?? NO_ITEMS}
         inline={inlineByDay.get(iso) ?? NO_ITEMS}
         tasks={taskProgress && hasNote ? taskStats[iso] : undefined}
         ignoredDuplicates={ignoredDuplicates}
@@ -1279,6 +1295,7 @@ const Calendar: React.FC<CalendarProps> = ({
             flashIso={flashIso}
             overrides={holidayOverrides}
             eventsByDay={eventsByDay}
+            externalByDay={externalByDay}
             taskStats={taskProgress ? taskStats : undefined}
             hasNote={(date) => !!noteExists(date, NoteType.DAILY, notes[NoteType.DAILY])}
             handlers={(date) => {
@@ -1287,6 +1304,7 @@ const Calendar: React.FC<CalendarProps> = ({
             }}
             rowKey={weekKey}
             onOpenEvent={onOpenEvent}
+            onOpenExternal={onOpenExternal}
             labelPrefix={labelPrefix}
           />
         ) : mode === "month" ? (
