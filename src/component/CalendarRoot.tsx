@@ -121,6 +121,7 @@ export const mountCalendarRoot = (
       // openPluginSettings only wants app.setting and a constant id, so there is
       // no reason to thread a whole plugin instance down for one button
       onOpenSettings={() => openPluginSettings(app)}
+      onEditEvent={(event) => openEditEvent(app, event)}
       onAddEvent={(date: Moment) =>
         openQuickAddEvent(app, { date: date.format("YYYY-MM-DD") })
       }

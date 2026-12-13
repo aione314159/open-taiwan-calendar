@@ -3802,3 +3802,209 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 .otc-event-list-modal .otc-event-search {
   margin-bottom: 6px;
 }
+
+/* ============================================================
+   Week view: seven rows, the day's heading on the left and its entries on the
+   right. Colours and frames follow the month grid (today badge, red holidays,
+   the selected wash) so the two views read as one calendar.
+   ============================================================ */
+.otc-week {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 0;
+}
+
+.otc-week-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 4px;
+  border: 1px solid transparent;
+  border-radius: var(--otc-radius-cell);
+}
+
+.otc-week-row.is-holiday {
+  border-color: var(--color-red);
+}
+
+.otc-week-row.is-workday {
+  border-color: var(--text-normal);
+}
+
+.otc-week-row.is-selected {
+  background: var(--otc-selected-fill);
+}
+
+.otc-week-row.is-flash {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: -2px;
+}
+
+.otc-week-head {
+  position: relative;
+  flex: 0 0 96px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 28px;
+  padding: 0 4px;
+  border-radius: var(--otc-radius-control);
+  cursor: pointer;
+}
+
+.otc-week-head:hover {
+  background: var(--nav-item-background-hover);
+}
+
+.otc-week-head:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--text-accent) 70%, var(--text-normal) 30%);
+  outline-offset: 1px;
+}
+
+.otc-week-weekday {
+  flex: 0 0 auto;
+  min-width: 2em;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.otc-week-date {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  min-width: 22px;
+  height: 22px;
+  line-height: 22px;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.otc-week-lunar {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.otc-week-row.is-weekend .otc-week-head,
+.otc-week-row.is-holiday .otc-week-head,
+.otc-week-row.is-weekend .otc-week-lunar,
+.otc-week-row.is-holiday .otc-week-lunar {
+  color: var(--otc-text-red);
+}
+
+.otc-week-row.is-today .otc-week-date {
+  background: var(--otc-badge-bg-blue);
+  color: var(--otc-on-badge, #fff);
+}
+
+.otc-week-note-dot {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  width: var(--otc-dot-size);
+  height: var(--otc-dot-size);
+  border-radius: 50%;
+  background: var(--text-faint);
+}
+
+.otc-week-items {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.otc-week-none {
+  min-height: 28px;
+  line-height: 28px;
+  font-size: 12px;
+  color: var(--text-faint);
+}
+
+.otc-week-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  width: 100%;
+  height: auto;
+  min-height: 24px;
+  padding: 2px 6px;
+  border: none;
+  box-shadow: none;
+  border-radius: var(--otc-radius-control);
+  background: transparent;
+  color: var(--text-normal);
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.otc-week-item:hover {
+  background: var(--nav-item-background-hover);
+}
+
+.otc-week-item-dot {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--otc-event-color);
+}
+
+/* A plain activity is a short bar, a reminder a dot: the same split as the day panel */
+.otc-week-item.is-event .otc-week-item-dot {
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+}
+
+.otc-week-item-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.otc-week-item-time {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.otc-week-item.is-done .otc-week-item-title {
+  text-decoration: line-through;
+  color: var(--text-muted);
+}
+
+/* The day carries on from an earlier one */
+.otc-week-item.is-continued .otc-week-item-title {
+  opacity: 0.65;
+}
+
+.otc-week-tasks {
+  padding: 0 6px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.otc-compact .otc-week-head {
+  flex-basis: 88px;
+}
+
+.otc-compact .otc-week-item {
+  font-size: 12px;
+}

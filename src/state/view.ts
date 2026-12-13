@@ -11,9 +11,9 @@ import { Store, useStoreValue } from "./store";
  * to data.json: after a restart, today's month is the right start.
  */
 export interface CalendarViewState {
-  /** `YYYY-MM-DD`, any day of the month shown. */
+  /** `YYYY-MM-DD`, any day of the month (or week, in the week view) shown. */
   anchor: string;
-  mode: "month" | "year";
+  mode: "week" | "month" | "year";
   /** Whether the sidebar shows the reminders-and-events list under the grid. */
   listOpen: boolean;
 }

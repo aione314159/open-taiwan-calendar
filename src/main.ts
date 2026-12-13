@@ -40,7 +40,7 @@ import { openPluginSettings } from "./util/pluginSettings";
 import { CalendarView, VIEW_TYPE_CALENDAR } from "./view/CalendarView";
 import { FloatingCalendarPanel } from "./view/FloatingCalendarPanel";
 import { CaptureTaskModal } from "./view/CaptureTaskModal";
-import { readDisplayMonth, setDisplayMonth } from "./state/view";
+import { calendarViewStore, readDisplayMonth, setDisplayMonth } from "./state/view";
 import { openOrCreateNote } from "./note/noteOps";
 import { readNotes } from "./state/notes";
 import { NoteType } from "./enum";
@@ -123,8 +123,11 @@ export default class OpenTaiwanCalendarPlugin extends Plugin {
       name: t("command.revealCalendar"),
       callback: () => void this.revealSidebar(),
     });
+    // One step is a month, or a week while the week view is showing
     const shiftMonth = (by: number) => () =>
-      setDisplayMonth(readDisplayMonth().add(by, "month"));
+      setDisplayMonth(
+        readDisplayMonth().add(by, calendarViewStore.read().mode === "week" ? "week" : "month")
+      );
     this.addCommand({ id: "previous-month", name: t("command.previousMonth"), callback: shiftMonth(-1) });
     this.addCommand({ id: "next-month", name: t("command.nextMonth"), callback: shiftMonth(1) });
     this.addCommand({
