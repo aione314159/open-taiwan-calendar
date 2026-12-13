@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from "react";
 import { t } from "../i18n";
 import type { TranslationKey } from "../i18n";
 import { useSetting } from "../state/settings";
+import { GRID_SHORTCUTS } from "./gridShortcuts";
 
 type Sample = { key: string; label: TranslationKey; render: () => React.ReactNode };
 
@@ -96,6 +97,18 @@ const Legend: React.FC<{ onClose: () => void }> = ({ onClose }) => {
           <li key={sample.key} className="otc-legend-item">
             <span className="otc-legend-sample">{sample.render()}</span>
             <span>{t(sample.label)}</span>
+          </li>
+        ))}
+      </ul>
+      {/* Generated from the same table the key handler reads */}
+      <div className="otc-legend-title otc-legend-keys-title">{t("legend.keysTitle")}</div>
+      <ul className="otc-legend-list">
+        {GRID_SHORTCUTS.map((shortcut) => (
+          <li key={shortcut.action} className="otc-legend-item">
+            <span className="otc-legend-sample">
+              <kbd className="otc-legend-key">{shortcut.cap}</kbd>
+            </span>
+            <span>{t(shortcut.text)}</span>
           </li>
         ))}
       </ul>

@@ -3019,6 +3019,22 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   font-weight: var(--font-semibold);
 }
 
+/* The legend now runs to two lists; where the panel is short it scrolls rather
+   than hanging below the window. */
+.otc-legend {
+  max-height: calc(100% - 48px);
+  overflow-y: auto;
+}
+
+.otc-legend-keys-title {
+  margin-top: 8px;
+}
+
+.otc-legend-key {
+  min-width: 1.6em;
+  text-align: center;
+}
+
 .otc-legend-list {
   margin: 0;
   padding: 0;

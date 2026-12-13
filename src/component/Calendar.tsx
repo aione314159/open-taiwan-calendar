@@ -32,6 +32,7 @@ import { useNotes } from "../state/notes";
 import type { NoteIndex } from "../state/notes";
 import { DotSize, LayoutMode, useSetting } from "../state/settings";
 import { pageTurn } from "../util/pageTurn";
+import { resolveGridShortcut } from "./gridShortcuts";
 import { createWheelNavigator } from "../util/wheelNav";
 import { gridRowCount, gridStartIso, mondayColumn } from "../util/weekGrid";
 import type { PageTurn } from "../util/pageTurn";
@@ -756,6 +757,58 @@ const Calendar: React.FC<CalendarProps> = ({
     selectDate(iso);
     setFlashIso(iso);
   };
+  /**
+   * Single-key shortcuts, handled where keydown from any cell of the grid
+   * bubbles up. They are scoped to the grid by where the handler sits: the
+   * jump box, the legend and every other input live outside this element, so
+   * typing there never reaches it. Anything inside a text field is skipped as
+   * well, as a second guard.
+   */
+  const gridKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    const action = resolveGridShortcut(event.nativeEvent);
+    if (!action) return;
+    const target = event.target as HTMLElement;
+    if (target.closest("input, textarea, select, [contenteditable='true']")) return;
+    // Taken: keep it from Obsidian's own key handling too
+    event.preventDefault();
+    event.stopPropagation();
+    const cell = target.closest<HTMLElement>("[data-iso], [data-month]");
+    const focusedIso = cell?.dataset.iso ?? (cell?.dataset.month ? `${cell.dataset.month}-01` : selectedIso);
+    const focused = moment(focusedIso, "YYYY-MM-DD");
+    // Keep the keyboard on the grid after the cell it was on is replaced
+    const keepFocus = (iso: string): void => {
+      keyboardMove.current = true;
+      setFocusIso(iso);
+    };
+    switch (action) {
+      case "today":
+        keepFocus(todayIso);
+        goToToday();
+        break;
+      case "add":
+        onAddEvent(focused);
+        break;
+      case "month":
+      case "year":
+        keepFocus(focusedIso);
+        setMode(action);
+        break;
+      case "prev":
+      case "next": {
+        const direction = action === "next" ? 1 : -1;
+        if (mode === "year") moveFocus(focused.clone().startOf("month").add(direction, "year"), "year");
+        else moveFocus(focused.clone().add(direction, "month"));
+        break;
+      }
+      case "jump":
+        setJumpOpen(true);
+        break;
+      case "legend":
+        setLegendOpen(true);
+        break;
+    }
+  };
+
   // Paged away from today: the Today button stands out until the grid is back
   const awayFromToday = !anchor.isSame(today, mode === "month" ? "month" : "year");
 
@@ -950,6 +1003,7 @@ const Calendar: React.FC<CalendarProps> = ({
 
       <div
         ref={bodyRef}
+        onKeyDown={gridKeyDown}
         className={classNames("otc-body", {
           "no-week-column": mode === "month" && !showWeekColumn,
         })}
