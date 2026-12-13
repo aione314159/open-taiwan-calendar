@@ -796,6 +796,8 @@ export class QuickAddEventModal extends Modal {
       ...(endTime ? { endTime } : {}),
       color,
       ...(category ? { category } : {}),
+      // An imported entry keeps the UID it came in with, so a later import still matches it
+      ...(this.preset.existing?.uid ? { uid: this.preset.existing.uid } : {}),
       reminder,
       createdAt: this.preset.existing?.createdAt ?? new Date().toISOString(),
       // A series is never done as a whole; its done occurrences travel with it

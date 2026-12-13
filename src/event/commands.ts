@@ -3,6 +3,7 @@ import { getDateFromFile } from "obsidian-daily-notes-interface";
 import { GRANULARITY, NoteType } from "../enum";
 import { t } from "../i18n";
 import { EventListModal } from "../view/EventListModal";
+import { ExportIcsModal } from "../view/ExportIcsModal";
 import { MoveEventModal } from "../view/MoveEventModal";
 import { QuickAddEventModal } from "../view/QuickAddEventModal";
 import type { QuickAddPreset } from "../view/QuickAddEventModal";
@@ -12,6 +13,8 @@ import { MAX_EVENT_DAYS } from "./noteStore";
 import { shiftedTo } from "./moveEvent";
 import { sanitizeEvent } from "./sanitize";
 import { settingsStore } from "../state/settings";
+import { entriesInRange, serializeCalendar } from "../sync/icsExport";
+import { showInFolder, writeExportFile } from "../sync/icsFiles";
 import { moment } from "../util/moment";
 import { readEvents } from "./store";
 import {
@@ -348,8 +351,42 @@ export const openEventList = (app: App): void => {
     (event) => openEditEvent(app, event),
     (event) => void removeEvent(app, event.id),
     () => openQuickAddEvent(app),
-    (event) => setEventDone(app, event, !event.done)
+    (event) => setEventDone(app, event, !event.done),
+    () => openExportIcs(app)
   ).open();
+};
+
+/**
+ * Ask which entries and which folder, then write them as one `.ics` file in the
+ * vault. Nothing leaves the machine: the user takes the file to another calendar
+ * app themselves.
+ */
+export const openExportIcs = (app: App): void => {
+  new ExportIcsModal(app, (choice) => {
+    const today = moment().format("YYYY-MM-DD");
+    const entries = entriesInRange(
+      readEvents(),
+      choice.scope === "upcoming" ? today : choice.from,
+      choice.scope === "range" ? choice.to : undefined
+    );
+    if (entries.length === 0) {
+      new Notice(t("export.none"));
+      return;
+    }
+    void writeExportFile(app, serializeCalendar(entries), choice.folder, today).then(
+      (path) => {
+        const fragment = createFragment();
+        fragment.append(t("export.done", { count: entries.length, path }), " ");
+        const reveal = fragment.createEl("a", { text: t("export.reveal") });
+        const notice = new Notice(fragment, 10_000);
+        reveal.addEventListener("click", () => {
+          notice.hide();
+          showInFolder(app, path);
+        });
+      },
+      () => new Notice(t("export.failed"), 10_000)
+    );
+  }).open();
 };
 
 /** The entries that follow a category, as stored (not as drawn). */
