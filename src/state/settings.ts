@@ -58,6 +58,12 @@ export interface AppearanceSetting {
    */
   uiStyle: UiStyle;
   /**
+   * Draw the glass styles solid: no blur, no transparency. The system's own
+   * "reduce transparency" / "increase contrast" requests do the same without
+   * this switch; it is for the user who wants it on regardless.
+   */
+  reduceTransparency: boolean;
+  /**
    * The size of the "has a note" dot and the event dots.
    *
    * 4px reads as a hint at a glance and disappears at arm's length or on a
@@ -262,6 +268,7 @@ export const defaultSetting: PluginSetting = {
   appearance: {
     layout: LayoutMode.Normal,
     uiStyle: UiStyle.Classic,
+    reduceTransparency: false,
     dotSize: DotSize.Small,
     pastTimeTransparent: false,
     hoverPreview: true,

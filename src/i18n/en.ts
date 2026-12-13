@@ -146,6 +146,13 @@ export const en = {
   "settings.uiStyleClassicDesc": "The flat default look.",
   "settings.uiStyleTranslucentDesc": "Rounded frosted cards over a soft colour wash.",
   "settings.uiStyleLiquidDesc": "Glass capsules, glossy edges and a floating depth.",
+  "settings.reduceTransparencyName": "Reduce transparency",
+  "settings.reduceTransparencyDesc":
+    "Draw the Translucent and Liquid styles solid, without blur or see-through fills. Classic is unaffected.",
+  "settings.transparencyStatusOn":
+    "Your system is asking for reduced transparency or higher contrast, so the glass styles are already drawn solid.",
+  "settings.transparencyStatusOff":
+    "Your system has not asked for reduced transparency or higher contrast; the switch above is the only thing turning it on.",
   "settings.dotSizeName": "Dot size",
   "settings.dotSizeDesc":
     "How big the dots along the bottom of a date are — the one marking a day that has a note, and one per event.",

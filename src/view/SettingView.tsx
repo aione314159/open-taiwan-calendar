@@ -238,6 +238,11 @@ export default class MainSettingTable extends PluginSettingTab {
           appearance: { pastTimeTransparent: value as boolean },
         }));
         break;
+      case "appearance.reduceTransparency":
+        this.plugin.writeOptions(() => ({
+          appearance: { reduceTransparency: value as boolean },
+        }));
+        break;
       case "appearance.uiStyle":
         this.plugin.writeOptions(() => ({
           appearance: { uiStyle: value as UiStyle },
@@ -439,6 +444,36 @@ export default class MainSettingTable extends PluginSettingTab {
     };
   }
 
+  /**
+   * One line under the reduce-transparency switch saying whether the system's
+   * own preference is already making the glass styles solid, kept current while
+   * the page is open (the user can change the OS setting without closing it).
+   */
+  private transparencyStatus(): SettingGroupItem {
+    const QUERIES = ["(prefers-reduced-transparency: reduce)", "(prefers-contrast: more)"];
+    return {
+      name: t("settings.transparencyStatusOff"),
+      searchable: false,
+      render: (setting: Setting) => {
+        const el = setting.settingEl;
+        el.empty();
+        el.addClass("otc-card-note");
+        const text = el.createEl("p", { cls: "setting-item-description" });
+        const win = el.ownerDocument.defaultView ?? window;
+        const lists = QUERIES.map((query) => win.matchMedia(query));
+        const refresh = () =>
+          text.setText(
+            lists.some((list) => list.matches)
+              ? t("settings.transparencyStatusOn")
+              : t("settings.transparencyStatusOff")
+          );
+        refresh();
+        lists.forEach((list) => list.addEventListener("change", refresh));
+        return () => lists.forEach((list) => list.removeEventListener("change", refresh));
+      },
+    };
+  }
+
   private appearanceGroup(): SettingDefinitionItem {
     return {
       type: "group",
@@ -483,6 +518,12 @@ export default class MainSettingTable extends PluginSettingTab {
             );
           },
         },
+        {
+          name: t("settings.reduceTransparencyName"),
+          desc: t("settings.reduceTransparencyDesc"),
+          control: { type: "toggle", key: "appearance.reduceTransparency" },
+        },
+        this.transparencyStatus(),
         {
           name: t("settings.dotSizeName"),
           desc: t("settings.dotSizeDesc"),
