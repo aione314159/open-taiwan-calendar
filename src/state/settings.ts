@@ -1,4 +1,5 @@
 import { NOTE_TYPES, NoteType } from "../enum";
+import type { Category } from "../event/categories";
 import { ReminderChannel } from "../event/types";
 import type { RocHolidayEntry } from "../holiday/types";
 import { deepMerge } from "../util/object";
@@ -264,6 +265,12 @@ export type PluginSetting = Record<NoteType, NoteConfig> & {
   reminder: ReminderSetting;
   protocol: ProtocolSetting;
   /**
+   * The user's categories, in the order they chose. Entries refer to one by id
+   * and are drawn in its colour; none by default, so the calendar looks exactly
+   * as it did until the user adds one.
+   */
+  categories: Category[];
+  /**
    * Which reminders have already fired, keyed by `<event id>#<offset>` and
    * holding the `YYYY-MM-DD` they fired on.
    *
@@ -393,6 +400,7 @@ export const defaultSetting: PluginSetting = {
   protocol: {
     allowDirectAdd: false,
   },
+  categories: [],
   reminderState: {},
   lastSweepDate: "",
   snoozeState: {},

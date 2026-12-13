@@ -13,6 +13,7 @@ import { shiftedTo } from "./moveEvent";
 import { sanitizeEvent } from "./sanitize";
 import { settingsStore } from "../state/settings";
 import { moment } from "../util/moment";
+import { readEvents } from "./store";
 import {
   deleteEvent,
   findEvent,
@@ -224,7 +225,10 @@ export const setEventDone = async (
     const { doneDates: _before, ...rest } = series;
     await upsertEvent(app, { ...rest, ...(dates.size > 0 ? { doneDates: [...dates].sort() } : {}) }, series);
   } else {
-    await upsertEvent(app, { ...event, done }, event);
+    // The stored entry, not the one handed in: a row hands over a copy drawn in
+    // its category's colour, and that colour must not be written into the note
+    const stored = findEvent(event.id) ?? event;
+    await upsertEvent(app, { ...stored, done }, stored);
   }
   settle(app);
   new Notice(
@@ -346,4 +350,35 @@ export const openEventList = (app: App): void => {
     () => openQuickAddEvent(app),
     (event) => setEventDone(app, event, !event.done)
   ).open();
+};
+
+/** The entries that follow a category, as stored (not as drawn). */
+export const entriesInCategory = (id: string): CalendarEvent[] =>
+  readEvents().filter((e) => e.category === id);
+
+/**
+ * Take a category's entries off it before the category is deleted.
+ *
+ * Each keeps the colour the category had at this moment and loses the category
+ * id, so it looks exactly as it did a second ago. This is the one place a
+ * category's colour is written into notes, and only for the notes of the
+ * entries that used it. Returns whether every write succeeded; the caller
+ * deletes the category only then, so a failed write never leaves an entry
+ * pointing at a category that is gone while showing a stale colour.
+ */
+export const releaseCategoryEntries = async (
+  app: App,
+  category: { id: string; color: string }
+): Promise<boolean> => {
+  let ok = true;
+  for (const event of entriesInCategory(category.id)) {
+    const { category: _gone, ...rest } = event;
+    const result = await upsertEvent(app, { ...rest, color: category.color }, event);
+    if (result.failed.length > 0) {
+      ok = false;
+      savedNotice(event.title, result);
+    }
+  }
+  settle(app);
+  return ok;
 };

@@ -1,4 +1,5 @@
 import { App, Menu, Modal, setIcon, setTooltip } from "obsidian";
+import { resolveEventColor } from "../event/categories";
 import { shortDate } from "../event/dateMath";
 import { formatEventTime } from "../event/eventTime";
 import { formatReminderSummary } from "../event/offsets";
@@ -306,7 +307,10 @@ export class EventListBody {
       const unhandled = event.reminder !== null && !event.done && event.end < today;
       row.toggleClass("is-unhandled", unhandled);
       const rowDot = row.createDiv({ cls: "otc-event-row-dot" });
-      rowDot.style.setProperty("--otc-event-color", event.color);
+      rowDot.style.setProperty(
+        "--otc-event-color",
+        resolveEventColor(event, settingsStore.read().categories)
+      );
       rowDot.toggleClass("is-event", event.reminder === null);
 
       const text = row.createDiv({ cls: "otc-event-row-text" });

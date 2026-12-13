@@ -3,7 +3,7 @@ import classNames from "classnames";
 import { diffDays, shortDate } from "../event/dateMath";
 import { formatRowTime } from "../event/eventTime";
 import { normalizeUpcomingLimit, normalizeUpcomingRange, selectUpcoming } from "../event/upcoming";
-import { useEvents } from "../event/store";
+import { useDisplayEvents } from "../event/displayEvents";
 import type { CalendarEvent } from "../event/types";
 import { t } from "../i18n";
 import { useEventSections } from "../note/sections";
@@ -16,6 +16,7 @@ import { useCalendarView } from "../state/view";
 import { moment } from "../util/moment";
 import { formatUi } from "../util/uiMoment";
 import { useLocale } from "../i18n/useLocale";
+import { categoryOf } from "../event/categories";
 import { dragSourceProps } from "./eventDrag";
 import RepeatMark from "./RepeatMark";
 
@@ -78,8 +79,9 @@ const Upcoming: React.FC<{
   const instance = useId().replace(/:/g, "");
   const bodyId = `otc-upcoming-${instance}`;
   const pastId = `otc-upcoming-past-${instance}`;
-  const events = useEvents((state) => state);
+  const events = useDisplayEvents();
   const sections = useEventSections((state) => state);
+  const categories = useSetting((state) => state.categories);
   const show = useSetting((state) => state.appearance.upcoming);
   const collapsed = useSetting((state) => state.appearance.upcomingCollapsed);
   const range = normalizeUpcomingRange(useSetting((state) => state.appearance.upcomingRange));
@@ -146,6 +148,9 @@ const Upcoming: React.FC<{
             <SectionTag section={sections[event.id]} />
             <span className="otc-upcoming-meta">
               {event.repeat && <RepeatMark rule={event.repeat} />}
+              {categoryOf(event, categories) && (
+                <span className="otc-category-tag">{categoryOf(event, categories)?.name}</span>
+              )}
               {[
                 event.start === event.end
                   ? ""

@@ -67,6 +67,12 @@ export interface CalendarEvent {
   endTime?: string;
   /** `#rrggbb`. The colour of the dot drawn on the calendar. */
   color: string;
+  /**
+   * The id of the category this entry follows, when it has one. The entry is
+   * drawn in the category's colour instead of `color` (see categories.ts); an id
+   * that no longer exists is ignored and `color` is used.
+   */
+  category?: string;
   /** `null` for an activity with no reminder attached. */
   reminder: ReminderRule | null;
   /** ISO 8601, for ordering entries created on the same day. */
@@ -121,6 +127,8 @@ export interface EventFrontmatterEntry {
   /** Written only when the entry has an end time. */
   endTime?: string;
   color: string;
+  /** Written only when the entry has a category. */
+  category?: string;
   /** Absent when the entry is an activity with no reminder. */
   remindDaysBefore?: number[];
   /** Absent when the entry is an activity with no reminder. */

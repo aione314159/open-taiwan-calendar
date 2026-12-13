@@ -4,6 +4,8 @@ import { formatUi } from "../util/uiMoment";
 import { bindUiStyle } from "../util/uiStyle";
 import { diffDays, shortDate } from "../event/dateMath";
 import { formatEventTime } from "../event/eventTime";
+import { categoryOf } from "../event/categories";
+import { settingsStore } from "../state/settings";
 import { formatRepeat } from "../event/repeatText";
 import { formatReminderSummary } from "../event/offsets";
 import { openEditEvent, openMoveEvent, removeEvent, setEventDone } from "../event/commands";
@@ -80,6 +82,8 @@ export const openEventPopover = (app: App, event: CalendarEvent, anchor: HTMLEle
   if (event.repeat) {
     el.createDiv({ cls: "otc-popover-line is-muted", text: formatRepeat(event.repeat) });
   }
+  const category = categoryOf(event, settingsStore.read().categories);
+  if (category) el.createDiv({ cls: "otc-popover-line is-muted", text: category.name });
   const section = eventSectionsStore.read()[event.id];
   if (section) el.createDiv({ cls: "otc-popover-line is-muted", text: section });
 

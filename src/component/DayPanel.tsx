@@ -4,7 +4,8 @@ import type { TFile } from "obsidian";
 import * as dni from "obsidian-daily-notes-interface";
 import { NoteType } from "../enum";
 import { formatEventTime } from "../event/eventTime";
-import { eventsOnDate, sortForDay, useEvents } from "../event/store";
+import { useDisplayEvents } from "../event/displayEvents";
+import { eventsOnDate, sortForDay } from "../event/store";
 import { formatReminderSummary } from "../event/offsets";
 import type { CalendarEvent } from "../event/types";
 import { getRocFestivalLabel } from "../holiday/rocHoliday";
@@ -23,6 +24,7 @@ import Collapse from "./Collapse";
 import { SectionTag } from "./Upcoming";
 import TruncatedText from "./TruncatedText";
 import SectionHeader from "./SectionHeader";
+import { categoryOf } from "../event/categories";
 import { dragSourceProps } from "./eventDrag";
 import RepeatMark from "./RepeatMark";
 
@@ -53,12 +55,13 @@ export interface DayPanelActions {
 const DayPanel: React.FC<DayPanelActions> = (actions) => {
   useLocale();
   const bodyId = `otc-day-panel-${useId().replace(/:/g, "")}`;
+  const categories = useSetting((state) => state.categories);
   const show = useSetting((state) => state.appearance.dayPanel);
   const collapsed = useSetting((state) => state.appearance.dayPanelCollapsed);
   const overrides = useSetting((state) => state.holidayOverrides);
   const selectOnClick = useSetting((state) => state.dayClickAction) === "select";
   const day = useSelectedDate();
-  const events = useEvents((state) => state);
+  const events = useDisplayEvents();
   const notes = useNotes((state) => state);
   const counts = useTaskStats((state) => state[day]);
   const sections = useEventSections((state) => state);
@@ -151,6 +154,9 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
                 <SectionTag section={sections[event.id]} />
                 <span className="otc-upcoming-meta">
                   {event.repeat && <RepeatMark rule={event.repeat} />}
+                  {categoryOf(event, categories) && (
+                    <span className="otc-category-tag">{categoryOf(event, categories)?.name}</span>
+                  )}
                   {[formatEventTime(event), formatReminderSummary(event.reminder)].filter(Boolean).join(" · ")}
                 </span>
               </button>
