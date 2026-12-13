@@ -17,7 +17,7 @@ import { startActiveNoteTracking } from "./state/activeNote";
 import { InlineConvertModal } from "./view/InlineConvertModal";
 import { sanitizeOverrides } from "./holiday/rocHoliday";
 import type { RocHolidayEntry } from "./holiday/types";
-import { t } from "./i18n";
+import { setLanguagePreference, subscribeLocale, t } from "./i18n";
 import type { TranslationKey } from "./i18n";
 import { HOVER_LINK_SOURCE } from "./note/noteMenu";
 import { registerReadingViewEvents } from "./note/readingViewEvents";
@@ -51,6 +51,9 @@ import { extractOpenTasks, previousDailyNote } from "./note/carryOver";
 import SettingView from "./view/SettingView";
 
 // The plugin object
+/** Where the language setting is mirrored for the synchronous part of onload. */
+const LANGUAGE_STORAGE_KEY = "open-taiwan-calendar:language";
+
 export default class OpenTaiwanCalendarPlugin extends Plugin {
   public options: PluginSetting = defaultSetting;
   private floatingPanel: FloatingCalendarPanel | null = null;
@@ -67,11 +70,30 @@ export default class OpenTaiwanCalendarPlugin extends Plugin {
     debugLog("plugin-load", { version: this.manifest.version });
     this.register(() => void flushDebugLog());
 
+    // The language setting lives in data.json, which is read asynchronously,
+    // but command names are registered below, synchronously. A copy kept in
+    // Obsidian's local storage (readable at once) lets them be registered in
+    // the chosen language; data.json stays the source of truth and replaces it
+    // as soon as it is loaded.
+    setLanguagePreference(this.app.loadLocalStorage(LANGUAGE_STORAGE_KEY));
+    let mirroredLanguage: unknown = this.app.loadLocalStorage(LANGUAGE_STORAGE_KEY);
+    const applyLanguage = (): void => {
+      const { language } = settingsStore.read();
+      setLanguagePreference(language);
+      const mirror = language === "auto" ? null : language;
+      if (mirror === (mirroredLanguage ?? null)) return;
+      mirroredLanguage = mirror;
+      this.app.saveLocalStorage(LANGUAGE_STORAGE_KEY, mirror);
+    };
     this.register(
       settingsStore.watch(() => {
         this.options = settingsStore.read();
+        applyLanguage();
       })
     );
+    // Texts registered once at load (the ribbon's label) follow a change here;
+    // the command names cannot, which the settings page says
+    this.register(subscribeLocale(() => this.applyRibbon()));
 
     // Register the calendar view
     this.registerView(

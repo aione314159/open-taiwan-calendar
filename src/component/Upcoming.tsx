@@ -13,6 +13,8 @@ import SectionHeader from "./SectionHeader";
 import Collapse from "./Collapse";
 import { useCalendarView } from "../state/view";
 import { moment } from "../util/moment";
+import { formatUi } from "../util/uiMoment";
+import { useLocale } from "../i18n/useLocale";
 
 /** How far a date is from today, for the group's date line. */
 const dateDistance = (date: string, today: string): string => {
@@ -68,6 +70,7 @@ const Upcoming: React.FC<{
   onShowAll: () => void;
   onSaveSettings: () => void;
 }> = ({ onEdit, onShowAll, onSaveSettings }) => {
+  useLocale();
   const instance = useId().replace(/:/g, "");
   const bodyId = `otc-upcoming-${instance}`;
   const pastId = `otc-upcoming-past-${instance}`;
@@ -114,7 +117,7 @@ const Upcoming: React.FC<{
   const renderGroup = ([date, entries]: [string, CalendarEvent[]], isPast: boolean) => (
     <div key={date} className={classNames("otc-upcoming-group", { "is-past": isPast })}>
       <div className="otc-upcoming-date">
-        <span className="otc-upcoming-day">{moment(date, "YYYY-MM-DD").format(t("dayPanel.dateFormat"))}</span>
+        <span className="otc-upcoming-day">{formatUi(moment(date, "YYYY-MM-DD"), t("dayPanel.dateFormat"))}</span>
         <span className={classNames("otc-upcoming-distance", nearness(date, today))}>
           {dateDistance(date, today)}
         </span>

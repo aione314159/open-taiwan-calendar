@@ -24,20 +24,60 @@ const TABLES: Record<PluginLocale, Partial<Record<TranslationKey, string>>> = {
   "zh-TW": zhTW,
 };
 
+/** What the user chose: follow Obsidian (the default), or a fixed language. */
+export type LanguagePreference = "auto" | PluginLocale;
+
+/** A stored value as a preference; anything unknown means "follow Obsidian". */
+export const normalizeLanguage = (value: unknown): LanguagePreference =>
+  value === "zh-TW" || value === "en" ? value : "auto";
+
 /**
- * Obsidian only applies a language change after a restart, so resolving once
- * and caching matches what the user actually sees. Resolution is lazy rather
- * than done at module load: `t()` must never run before Obsidian has a window,
- * and a module-level read would make that ordering an accident waiting to break.
+ * Obsidian only applies its own language change after a restart, so in "auto"
+ * mode resolving once and caching matches what the user actually sees.
+ * Resolution is lazy rather than done at module load: `t()` must never run
+ * before Obsidian has a window, and a module-level read would make that
+ * ordering an accident waiting to break.
+ *
+ * The plugin's own language setting can change while Obsidian is running, so
+ * the cache is cleared and the subscribers told when it does.
  */
 let cachedLocale: PluginLocale | null = null;
+let preference: LanguagePreference = "auto";
+const localeListeners = new Set<() => void>();
 
 export const getLocale = (): PluginLocale => {
   if (cachedLocale === null) {
     cachedLocale =
-      resolveLanguage(detectObsidianLanguage()) === "zh-Hant" ? "zh-TW" : "en";
+      preference !== "auto"
+        ? preference
+        : resolveLanguage(detectObsidianLanguage()) === "zh-Hant"
+          ? "zh-TW"
+          : "en";
   }
   return cachedLocale;
+};
+
+/**
+ * Apply the language setting. The "auto" rule is the one that has always been
+ * here (Traditional Chinese for Obsidian in Traditional Chinese, English for
+ * everything else, Simplified Chinese included); a fixed choice overrides it.
+ * Subscribers are only told when the resulting language actually changes.
+ */
+export const setLanguagePreference = (value: unknown): void => {
+  const next = normalizeLanguage(value);
+  if (next === preference) return;
+  const before = getLocale();
+  preference = next;
+  cachedLocale = null;
+  if (getLocale() !== before) localeListeners.forEach((notify) => notify());
+};
+
+/** Be told when the plugin's language changes; returns the unsubscribe function. */
+export const subscribeLocale = (listener: () => void): (() => void) => {
+  localeListeners.add(listener);
+  return () => {
+    localeListeners.delete(listener);
+  };
 };
 
 export type TranslationVars = Record<string, string | number>;

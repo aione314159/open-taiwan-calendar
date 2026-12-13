@@ -296,6 +296,12 @@ export type PluginSetting = Record<NoteType, NoteConfig> & {
   carryOverSource: "keep" | "migrate";
   /** Reminder / inline-mark pairs the user said not to warn about again. */
   ignoredDuplicates: string[];
+  /**
+   * The language of the calendar and its dialogs: follow Obsidian's own
+   * (auto), or Traditional Chinese or English whatever Obsidian uses. Anything
+   * else stored is read as auto.
+   */
+  language: "auto" | "zh-TW" | "en";
   /** What the ribbon icon does: toggle the floating panel, reveal the sidebar calendar, or nothing (hidden). */
   ribbonAction: "floating" | "sidebar" | "hidden";
   /**
@@ -393,6 +399,7 @@ export const defaultSetting: PluginSetting = {
   lastCaptureSection: "",
   carryOverSource: "keep",
   ignoredDuplicates: [],
+  language: "auto",
   ribbonAction: "floating",
   createConfirm: "always",
   dayClickAction: "open",

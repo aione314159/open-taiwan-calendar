@@ -1,7 +1,7 @@
 import { App, Menu, setIcon } from "obsidian";
 import { Root } from "react-dom/client";
 import { mountCalendarRoot } from "../component/CalendarRoot";
-import { t } from "../i18n";
+import { subscribeLocale, t } from "../i18n";
 import type { TranslationKey } from "../i18n";
 import { fitScale, FitScaleController } from "../util/fitScale";
 import { Store } from "../state/store";
@@ -44,6 +44,7 @@ export class FloatingCalendarPanel {
   private root: Root | null = null;
   private scaleController: FitScaleController | null = null;
   private unbindUiStyle: (() => void) | null = null;
+  private unwatchLocale: (() => void) | null = null;
   private dragging = false;
   private dragOffsetX = 0;
   private dragOffsetY = 0;
@@ -75,7 +76,7 @@ export class FloatingCalendarPanel {
 
     const header = this.el.createDiv({ cls: "otc-floating-header" });
 
-    header.createSpan({ cls: "otc-floating-title", text: t("floating.title") });
+    const titleEl = header.createSpan({ cls: "otc-floating-title", text: t("floating.title") });
 
     const dockBtn = header.createEl("button", {
       cls: ["clickable-icon", "otc-floating-icon-btn"],
@@ -105,6 +106,14 @@ export class FloatingCalendarPanel {
     closeBtn.addEventListener("click", (evt) => {
       evt.stopPropagation();
       this.options.onClose();
+    });
+
+    // The header's texts are plain DOM, so they follow a language change by hand
+    this.unwatchLocale = subscribeLocale(() => {
+      titleEl.setText(t("floating.title"));
+      dockBtn.setAttr("aria-label", t("floating.dock"));
+      settingsBtn.setAttr("aria-label", t("floating.settings"));
+      closeBtn.setAttr("aria-label", t("floating.close"));
     });
 
     this.bodyEl = this.el.createDiv({ cls: "otc-floating-body" });
@@ -184,6 +193,8 @@ export class FloatingCalendarPanel {
     this.scaleController?.destroy();
     this.unbindUiStyle?.();
     this.unbindUiStyle = null;
+    this.unwatchLocale?.();
+    this.unwatchLocale = null;
     this.root?.unmount();
     this.el.remove();
   }

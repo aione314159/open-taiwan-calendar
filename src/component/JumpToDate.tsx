@@ -4,6 +4,7 @@ import { moment } from "src/util/moment";
 import type { Moment } from "src/util/moment";
 import { parseNaturalLanguage } from "../event/parseNaturalLanguage";
 import { t } from "../i18n";
+import { formatUi } from "../util/uiMoment";
 import type { NoteIndex } from "../state/notes";
 import IconButton from "./IconButton";
 
@@ -146,7 +147,7 @@ const JumpToDate: React.FC<{
               })}
               onClick={() => onPick(month, null)}
             >
-              {month.format(t("calendar.monthCellFormat"))}
+              {formatUi(month, t("calendar.monthCellFormat"))}
             </button>
           );
         })}
