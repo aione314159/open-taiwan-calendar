@@ -6,9 +6,11 @@
  * hard-coded and only called from onResize/onOpen — so the sidebar's content
  * got clipped off on the right. This is the single home of the fixed version.
  *
- * It imports nothing from the project, so any layer can use it and it can never
- * take part in an import cycle.
+ * It imports only the layout-tier thresholds (itself dependency free), so any
+ * layer can use it and it can never take part in an import cycle.
  */
+import { nextTier } from "./layoutTier";
+import type { LayoutTier } from "./layoutTier";
 
 export interface FitScaleOptions {
   /**
@@ -34,6 +36,22 @@ export interface FitScaleOptions {
    * (the sidebar's full height) and pushes everything after it out of view.
    */
   fitBy?: "both" | "width";
+  /**
+   * Switch to the wide layout when there is room (see layoutTier.ts). From the
+   * wide tier up the content stops being enlarged: it gets the container's own
+   * width (the `is-wide` class on the content element says so, the stylesheet
+   * does the sizing) and keeps its type size. Below the threshold nothing
+   * changes.
+   */
+  tiers?: {
+    /**
+     * The element whose width decides the tier. Defaults to the container; the
+     * sidebar passes the whole view, because in the side-by-side layout the
+     * container is only the calendar's half and would flip the tier back.
+     */
+    source?: HTMLElement;
+    onChange?: (tier: LayoutTier) => void;
+  };
 }
 
 export interface FitScaleController {
@@ -81,7 +99,24 @@ export const fitScale = (
   containerEl.style.alignItems = alignTop ? "flex-start" : "center";
   contentEl.style.transformOrigin = alignTop ? "top center" : "center center";
 
+  let tier: LayoutTier = "narrow";
+  const innerWidth = (el: HTMLElement): number => {
+    const box = getComputedStyle(el);
+    return el.clientWidth - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight);
+  };
+
   const update = (): void => {
+    if (options.tiers) {
+      const width = innerWidth(options.tiers.source ?? containerEl);
+      // A container that has not been laid out yet reports 0; stay where we are
+      const next = width > 0 ? nextTier(tier, width) : tier;
+      if (next !== tier) {
+        tier = next;
+        // Before the content is measured below: the class changes its width
+        contentEl.classList.toggle("is-wide", tier !== "narrow");
+        options.tiers.onChange?.(tier);
+      }
+    }
     const contentWidth = contentEl.offsetWidth;
     const contentHeight = contentEl.offsetHeight;
     if (contentWidth <= 0 || contentHeight <= 0) return;
@@ -99,7 +134,8 @@ export const fitScale = (
       : Math.min(availWidth / contentWidth, availHeight / contentHeight);
     // Shrinking always applies (that is what guarantees no overflow); only
     // enlarging is gated by allowUpscale
-    const ratio = options.allowUpscale ? fitRatio : Math.min(1, fitRatio);
+    const ratio =
+      options.allowUpscale && tier === "narrow" ? fitRatio : Math.min(1, fitRatio);
     contentEl.style.transform = `scale(${ratio})`;
     if (byWidth) {
       // Same value on a repeat call, so the observer this triggers settles
@@ -117,6 +153,7 @@ export const fitScale = (
   });
   observer.observe(containerEl);
   observer.observe(contentEl);
+  if (options.tiers?.source) observer.observe(options.tiers.source);
   update();
 
   return {

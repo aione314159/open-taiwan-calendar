@@ -17,6 +17,9 @@ import { subscribeColorScheme, toggleColorScheme } from "../util/theme";
 import { NoteType } from "../enum";
 import { CaptureTaskModal } from "../view/CaptureTaskModal";
 import Calendar from "./Calendar";
+import { LayoutTierContext } from "./LayoutTierContext";
+import type { Store } from "../state/store";
+import type { LayoutTier } from "../util/layoutTier";
 
 /**
  * Mount the calendar React tree into a container.
@@ -68,10 +71,11 @@ export const mountCalendarRoot = (
   app: App,
   container: Element,
   /** The sidebar shows the list under its grid; the floating panel opens the dialog. */
-  options: { inlineList?: boolean } = {}
+  options: { inlineList?: boolean; tier?: Store<LayoutTier> } = {}
 ): Root => {
   const root = createRoot(container);
   root.render(
+    <LayoutTierContext.Provider value={options.tier ?? null}>
     <Calendar
       openOrCreateNote={(
         date: Moment,
@@ -133,6 +137,7 @@ export const mountCalendarRoot = (
       }
       onSaveSettings={() => app.workspace.trigger("open-taiwan-calendar:save-settings")}
     />
+    </LayoutTierContext.Provider>
   );
   return root;
 };
