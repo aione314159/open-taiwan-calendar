@@ -3,7 +3,8 @@ import classNames from "classnames";
 import type { TFile } from "obsidian";
 import * as dni from "obsidian-daily-notes-interface";
 import { NoteType } from "../enum";
-import { eventsOnDate, useEvents } from "../event/store";
+import { formatEventTime } from "../event/eventTime";
+import { eventsOnDate, sortForDay, useEvents } from "../event/store";
 import { formatReminderSummary } from "../event/offsets";
 import type { CalendarEvent } from "../event/types";
 import { getRocFestivalLabel } from "../holiday/rocHoliday";
@@ -103,7 +104,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
   const { chineseMonth, chineseDay, solarTerm } = buildLunarFields(date.toDate());
   const lunar = [`${chineseMonth}${chineseDay}`, solarTerm].filter(Boolean).join(" ");
   const festival = getRocFestivalLabel(date.toDate(), overrides);
-  const dayEvents = eventsOnDate(events, day);
+  const dayEvents = sortForDay(eventsOnDate(events, day), day);
   const submitSentence = async (): Promise<void> => {
     if (busy || sentence.trim().length === 0) return;
     setBusy(true);
@@ -147,7 +148,9 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
                 />
                 <TruncatedText className="otc-upcoming-title" text={event.title} />
                 <SectionTag section={sections[event.id]} />
-                <span className="otc-upcoming-meta">{formatReminderSummary(event.reminder)}</span>
+                <span className="otc-upcoming-meta">
+                  {[formatEventTime(event), formatReminderSummary(event.reminder)].filter(Boolean).join(" · ")}
+                </span>
               </button>
             ))
           )}

@@ -1,6 +1,7 @@
 import React from "react";
 import classNames from "classnames";
 import { shortDate } from "../event/dateMath";
+import { formatEventTime } from "../event/eventTime";
 import type { InlineReminder } from "../event/inlineReminders";
 import { findDuplicates } from "../event/duplicates";
 import type { TaskCount } from "../note/taskStats";
@@ -64,7 +65,8 @@ export const entryTooltipLines = (
       event.start === event.end
         ? ""
         : `（${t("event.dateRange", { start: shortDate(event.start), end: shortDate(event.end) })}）`;
-    const line = `${event.reminder ? "🔔 " : "• "}${event.title}${range}`;
+    const clock = event.startTime ? `${formatEventTime(event)} ` : "";
+    const line = `${event.reminder ? "🔔 " : "• "}${clock}${event.title}${range}`;
     return findDuplicates(event, inline, ignoredDuplicates).length > 0
       ? t("duplicate.tooltipLine", { line })
       : line;

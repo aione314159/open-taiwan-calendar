@@ -1,5 +1,6 @@
 import { App, Menu, Modal, setIcon, setTooltip } from "obsidian";
 import { shortDate } from "../event/dateMath";
+import { formatEventTime } from "../event/eventTime";
 import { formatReminderSummary } from "../event/offsets";
 import { PHASE_ORDER, phaseOf } from "../event/phase";
 import { eventsStore, problemsStore, readEvents } from "../event/store";
@@ -28,6 +29,7 @@ const PROBLEM_LABELS: Record<EntryProblemReason, TranslationKey> = {
   title: "problem.title",
   start: "problem.start",
   colorDefaulted: "problem.colorDefaulted",
+  timeIgnored: "problem.timeIgnored",
 };
 
 /**
@@ -359,7 +361,9 @@ export class EventListBody {
       }
       text.createDiv({
         cls: "otc-event-row-meta",
-        text: `${this.range(event)} · ${formatReminderSummary(event.reminder)}`,
+        text: [this.range(event), formatEventTime(event), formatReminderSummary(event.reminder)]
+          .filter(Boolean)
+          .join(" · "),
       });
 
       const actions = row.createDiv({ cls: "otc-event-row-actions" });

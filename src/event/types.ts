@@ -45,6 +45,15 @@ export interface CalendarEvent {
   start: string;
   /** `YYYY-MM-DD`, inclusive. Equal to `start` for a single-day event. */
   end: string;
+  /**
+   * `HH:mm` local time the event begins, on its first day. Absent means the
+   * event is all day, which is every entry written before this field existed.
+   * Independent of the reminder time: that is when to be told, this is when it
+   * happens.
+   */
+  startTime?: string;
+  /** `HH:mm` local time it ends, on its last day. Absent when none was given. */
+  endTime?: string;
   /** `#rrggbb`. The colour of the dot drawn on the calendar. */
   color: string;
   /** `null` for an activity with no reminder attached. */
@@ -84,6 +93,10 @@ export interface EventFrontmatterEntry {
   title: string;
   start: string;
   end: string;
+  /** Written only when the entry has a start time, so untimed entries keep their old shape. */
+  startTime?: string;
+  /** Written only when the entry has an end time. */
+  endTime?: string;
   color: string;
   /** Absent when the entry is an activity with no reminder. */
   remindDaysBefore?: number[];

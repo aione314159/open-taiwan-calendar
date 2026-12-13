@@ -116,6 +116,7 @@ export const addEventFromSentence = async (
     title: parsed.title,
     start,
     end,
+    ...(parsed.time ? { startTime: parsed.time } : {}),
     color: remind ? eventDefaults.reminderColor : eventDefaults.eventColor,
     ...(remind
       ? {

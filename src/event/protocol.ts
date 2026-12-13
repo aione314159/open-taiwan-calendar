@@ -50,7 +50,10 @@ export const parseProtocolParams = (params: Params, today: string): Parsed => {
     preset.date = parsed.start;
     preset.end = parsed.end;
     if (parsed.isReminder) preset.remind = true;
-    if (parsed.time) preset.time = parsed.time;
+    if (parsed.time) {
+      preset.time = parsed.time;
+      preset.startTime = parsed.time;
+    }
     if (parsed.offsets) preset.offsets = parsed.offsets;
   }
   if (params.title !== undefined) preset.title = params.title;
@@ -84,6 +87,12 @@ export const parseProtocolParams = (params: Params, today: string): Parsed => {
     if (!TIME_PATTERN.test(params.time)) return bad("time");
     preset.time = params.time;
   }
+  for (const key of ["startTime", "endTime"] as const) {
+    const value = params[key];
+    if (value === undefined) continue;
+    if (!TIME_PATTERN.test(value)) return bad(key);
+    preset[key] = value;
+  }
   if (params.offsets !== undefined) {
     const offsets = parseOffsets(params.offsets);
     if (!offsets) return bad("offsets");
@@ -108,6 +117,8 @@ const saveDirectly = async (app: App, preset: QuickAddPreset, today: string): Pr
     title: preset.title ?? "",
     start,
     end: preset.end ?? start,
+    ...(preset.startTime ? { startTime: preset.startTime } : {}),
+    ...(preset.endTime ? { endTime: preset.endTime } : {}),
     color:
       preset.color ?? (remind ? eventDefaults.reminderColor : eventDefaults.eventColor),
     ...(remind

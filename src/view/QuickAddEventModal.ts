@@ -82,8 +82,12 @@ export interface QuickAddPreset {
   color?: string;
   /** Days before the start to fire on. */
   offsets?: number[];
-  /** `HH:mm` */
+  /** `HH:mm`. The reminder's time of day. */
   time?: string;
+  /** `HH:mm`. When the entry itself starts; independent of `time`. */
+  startTime?: string;
+  /** `HH:mm`. When the entry itself ends. */
+  endTime?: string;
   /** When editing: removes the entry. Shown as a Delete button in the dialog. */
   onDelete?: () => void;
   /**
@@ -105,6 +109,9 @@ interface Draft {
   start: string;
   end: string;
   color: string;
+  /** The entry's own start and end time, `HH:mm`; empty means none (all day). */
+  startTime: string;
+  endTime: string;
   remind: boolean;
   /** Kept as the raw text so a half-typed "1, " is not thrown away mid-keystroke. */
   offsets: string;
@@ -134,6 +141,10 @@ export class QuickAddEventModal extends Modal {
   private remindToggle: ToggleComponent | null = null;
   private offsetsPicker: OffsetPicker | null = null;
   private timeField: TextComponent | null = null;
+  private startTimeField: TextComponent | null = null;
+  private endTimeField: TextComponent | null = null;
+  /** The reminder time was edited by hand, so a new start time no longer drags it along. */
+  private reminderTimeTouched = false;
   private notesInfo: HTMLElement | null = null;
   private colorPicker: ColorComponent | null = null;
   private offsetsRow: Setting | null = null;
@@ -173,6 +184,8 @@ export class QuickAddEventModal extends Modal {
         ((preset.remind ?? reminder.enabled)
           ? eventDefaults.reminderColor
           : eventDefaults.eventColor),
+      startTime: existing?.startTime ?? preset.startTime ?? "",
+      endTime: existing?.endTime ?? preset.endTime ?? "",
       remind: existing
         ? existing.reminder !== null
         : (preset.remind ?? reminder.enabled),
@@ -274,6 +287,38 @@ export class QuickAddEventModal extends Modal {
     this.notesInfo = this.contentEl.createDiv({ cls: "otc-quick-add-notes" });
     this.updateNotesInfo();
 
+    // The entry's own time of day. Optional: empty is an all-day entry, which
+    // is what every entry written before this field existed is. Separate from
+    // the reminder's time further down
+    const timeRow = new Setting(this.contentEl)
+      .setName(t("quickAdd.fieldEventTime"))
+      .setDesc(t("quickAdd.fieldEventTimeDesc"));
+    const addClock = (
+      label: string,
+      value: string,
+      onChange: (next: string) => void
+    ): TextComponent => {
+      let field: TextComponent | null = null;
+      timeRow.addText((text) => {
+        field = text;
+        text.inputEl.type = "time";
+        text.inputEl.setAttr("aria-label", label);
+        text.setValue(value).onChange((next) => onChange(next.trim()));
+      });
+      return field as unknown as TextComponent;
+    };
+    this.startTimeField = addClock(t("quickAdd.eventStartTime"), this.draft.startTime, (next) => {
+      this.draft.startTime = next;
+      // A new entry's reminder defaults to its start time, until set by hand
+      if (next && !this.reminderTimeTouched && !this.preset.existing) {
+        this.draft.time = next;
+        this.timeField?.setValue(next);
+      }
+    });
+    this.endTimeField = addClock(t("quickAdd.eventEndTime"), this.draft.endTime, (next) => {
+      this.draft.endTime = next;
+    });
+
     new Setting(this.contentEl)
       .setName(t("quickAdd.fieldColor"))
       .addColorPicker((picker) => {
@@ -319,6 +364,7 @@ export class QuickAddEventModal extends Modal {
           .setPlaceholder(t("quickAdd.timePlaceholder"))
           .setValue(this.draft.time)
           .onChange((value) => {
+            this.reminderTimeTouched = true;
             this.draft.time = value.trim();
           });
       });
@@ -526,6 +572,10 @@ export class QuickAddEventModal extends Modal {
     // A time or lead time the sentence named replaces the default; one it did
     // not name leaves the field as it is
     if (parsed.time) {
+      // The time in a sentence is when the entry happens; the reminder time
+      // starts out the same and can then be changed on its own
+      this.draft.startTime = parsed.time;
+      this.startTimeField?.setValue(parsed.time);
       this.draft.time = parsed.time;
       this.timeField?.setValue(parsed.time);
     }
@@ -553,7 +603,7 @@ export class QuickAddEventModal extends Modal {
   }
 
   private submit(): void {
-    const { title, start, end, color, remind, offsets, time } = this.draft;
+    const { title, start, end, color, remind, offsets, time, startTime, endTime } = this.draft;
     const cleanTitle = title.trim();
     if (cleanTitle.length === 0) {
       this.showError(t("quickAdd.errorEmptyTitle"), this.titleField?.inputEl);
@@ -574,6 +624,17 @@ export class QuickAddEventModal extends Modal {
     // short without a word, so it is refused here instead
     if (diffDays(start, end) + 1 > MAX_EVENT_DAYS) {
       this.showError(t("quickAdd.errorTooLong", { max: MAX_EVENT_DAYS }), this.endField?.inputEl);
+      return;
+    }
+
+    for (const clock of [startTime, endTime]) {
+      if (clock && !TIME_PATTERN.test(clock)) {
+        this.showError(t("quickAdd.errorBadEventTime"), this.startTimeField?.inputEl);
+        return;
+      }
+    }
+    if (startTime && endTime && start === end && endTime < startTime) {
+      this.showError(t("quickAdd.errorEndTimeBeforeStart"), this.endTimeField?.inputEl);
       return;
     }
 
@@ -623,6 +684,9 @@ export class QuickAddEventModal extends Modal {
       title: cleanTitle,
       start,
       end,
+      // Only when set: an entry without a time stays exactly as it was stored
+      ...(startTime ? { startTime } : {}),
+      ...(endTime ? { endTime } : {}),
       color,
       reminder,
       createdAt: this.preset.existing?.createdAt ?? new Date().toISOString(),

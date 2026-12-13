@@ -623,4 +623,11 @@ export const zhTW: Partial<Record<TranslationKey, string>> = {
   "notice.taskDone": "已完成：{text}",
   "notice.taskChanged": "筆記中的這個待辦已經變動，沒有寫入。清單已重新整理。",
   "dayPanel.markTaskDone": "標記完成：{text}",
+  "problem.timeIgnored": "開始或結束時間不是有效的 HH:mm（或結束早於開始），已忽略",
+  "quickAdd.fieldEventTime": "時間",
+  "quickAdd.fieldEventTimeDesc": "選填，留空為全天。與提醒的時間分開計算。",
+  "quickAdd.eventStartTime": "開始",
+  "quickAdd.eventEndTime": "結束",
+  "quickAdd.errorBadEventTime": "開始與結束時間必須是 HH:mm。",
+  "quickAdd.errorEndTimeBeforeStart": "結束時間早於開始時間。",
 };
