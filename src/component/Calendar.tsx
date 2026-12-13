@@ -15,7 +15,8 @@ import type { Moment } from "src/util/moment";
 import "moment/locale/zh-tw";
 import type { PaneType } from "obsidian";
 import { expandEvents } from "../event/recurrence";
-import { sortForDay, useEvents } from "../event/store";
+import { useDisplayEvents } from "../event/displayEvents";
+import { sortForDay } from "../event/store";
 import { indexByDate, indexByRange, NO_ITEMS } from "../event/dayIndex";
 import { useInlineReminders } from "../event/inlineReminders";
 import { useTaskStats } from "../note/taskStats";
@@ -218,7 +219,7 @@ const Calendar: React.FC<CalendarProps> = ({
   onSaveSettings,
 }) => {
   const notes = useNotes((state) => state);
-  const events = useEvents((state) => state);
+  const events = useDisplayEvents();
   const inlineReminders = useInlineReminders((state) => state);
   const ignoredDuplicates = useSetting((state) => state.ignoredDuplicates);
   const taskProgress = useSetting((state) => state.appearance.taskProgress);

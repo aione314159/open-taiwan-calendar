@@ -2,8 +2,17 @@ import { App, PluginSettingTab, Setting, setIcon } from "obsidian";
 import type { SettingDefinitionItem, SettingGroupItem } from "obsidian";
 
 import { NoteType } from "../enum";
-import { openEditEvent, openQuickAddEvent, removeEvent } from "src/event/commands";
+import {
+  entriesInCategory,
+  openEditEvent,
+  openQuickAddEvent,
+  releaseCategoryEntries,
+  removeEvent,
+} from "src/event/commands";
 import { formatReminderSummary } from "src/event/offsets";
+import { CATEGORY_NAME_MAX, newCategoryId, resolveEventColor } from "src/event/categories";
+import type { Category } from "src/event/categories";
+import { createConfirmationDialog } from "./ConfirmModal";
 import { eventsStore, readEvents } from "src/event/store";
 import { REMINDER_CHANNELS, ReminderChannel } from "src/event/types";
 import { buildOffsetPicker } from "./offsetPicker";
@@ -94,6 +103,9 @@ const CHANNEL_LABELS: Record<
  * below are the single pair of doors between the declared controls and the
  * plugin's own settings storage.
  */
+/** The colours new categories start with, in turn; the user changes them freely. */
+const CATEGORY_PALETTE = ["#3d5a80", "#e07a5f", "#81b29a", "#f2cc8f", "#9b5de5", "#00a6a6"];
+
 export default class MainSettingTable extends PluginSettingTab {
   plugin: OpenTaiwanCalendarPlugin;
 
@@ -162,6 +174,7 @@ export default class MainSettingTable extends PluginSettingTab {
       this.floatingGroup(),
       this.holidayGroup(),
       this.eventsGroup(),
+      this.categoriesGroup(),
       this.eventListGroup(),
       this.noteGroup(),
     ];
@@ -1043,9 +1056,151 @@ export default class MainSettingTable extends PluginSettingTab {
         );
         (setting.nameEl.firstElementChild as HTMLElement).style.setProperty(
           "--otc-event-color",
-          event.color
+          resolveEventColor(event, this.plugin.options.categories)
         );
       },
+    };
+  }
+
+  /** Replace the category list and save: the one write every category row goes through. */
+  private writeCategories(next: Category[]): void {
+    this.plugin.writeOptions(() => ({ categories: next }));
+    this.plugin.saveOptions();
+  }
+
+  /** Change one category in place, looked up by id at the moment of the change. */
+  private patchCategory(id: string, patch: Partial<Omit<Category, "id">>): void {
+    this.writeCategories(
+      this.plugin.options.categories.map((c) => (c.id === id ? { ...c, ...patch } : c))
+    );
+  }
+
+  /** Move a category one place up or down the list. */
+  private moveCategory(id: string, delta: -1 | 1): void {
+    const list = [...this.plugin.options.categories];
+    const from = list.findIndex((c) => c.id === id);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= list.length) return;
+    [list[from], list[to]] = [list[to], list[from]];
+    this.writeCategories(list);
+    this.update();
+  }
+
+  /**
+   * Delete a category after saying how many entries it will touch. Its entries
+   * keep the colour it has now and become uncategorised (their notes are
+   * updated); if any of those writes fails the category stays.
+   */
+  private confirmDeleteCategory(category: Category): void {
+    const finish = async (): Promise<void> => {
+      const released = await releaseCategoryEntries(this.app, category);
+      if (!released) return;
+      this.writeCategories(this.plugin.options.categories.filter((c) => c.id !== category.id));
+      this.update();
+    };
+    const count = entriesInCategory(category.id).length;
+    if (count === 0) {
+      void finish();
+      return;
+    }
+    createConfirmationDialog({
+      ctx: this.app,
+      title: t("settings.categoryDeleteTitle"),
+      text: t("settings.categoryDeleteText", { name: category.name, count }),
+      cta: t("settings.eventDeleteAction"),
+      onAccept: finish,
+    });
+  }
+
+  /**
+   * The categories card: a name and a colour each, in the order entries list
+   * them, with reorder and delete beside them.
+   */
+  private categoriesGroup(): SettingDefinitionItem {
+    const categories = this.plugin.options.categories;
+    return {
+      type: "group",
+      cls: "otc-card",
+      items: [
+        this.cardHead(
+          "tags",
+          t("settings.categoriesCardTitle"),
+          t("settings.categoriesCardSubtitle")
+        ),
+        ...(categories.length === 0
+          ? [
+              this.paragraph(t("settings.categoriesEmpty"), (el) => {
+                el.setText(t("settings.categoriesEmpty"));
+              }),
+            ]
+          : categories.map((category, index) => ({
+              name: category.name,
+              render: (setting: Setting) => {
+                setting.settingEl.addClass("otc-category-row");
+                setting.setName(t("settings.categoryRowName", { n: index + 1 }));
+                setting.addText((text) => {
+                  text.inputEl.setAttr("aria-label", t("settings.categoryNameLabel"));
+                  text.inputEl.maxLength = CATEGORY_NAME_MAX;
+                  text
+                    .setPlaceholder(t("settings.categoryNamePlaceholder"))
+                    .setValue(category.name)
+                    .onChange((value) => {
+                      // An empty name is not saved; the previous one stays
+                      const name = value.replace(/\s+/g, " ").trim();
+                      if (name) this.patchCategory(category.id, { name });
+                    });
+                });
+                setting.addColorPicker((picker) =>
+                  picker.setValue(category.color).onChange((color) =>
+                    this.patchCategory(category.id, { color })
+                  )
+                );
+                setting.addExtraButton((button) =>
+                  button
+                    .setIcon("chevron-up")
+                    .setTooltip(t("settings.categoryMoveUp"))
+                    .setDisabled(index === 0)
+                    .onClick(() => this.moveCategory(category.id, -1))
+                );
+                setting.addExtraButton((button) =>
+                  button
+                    .setIcon("chevron-down")
+                    .setTooltip(t("settings.categoryMoveDown"))
+                    .setDisabled(index === categories.length - 1)
+                    .onClick(() => this.moveCategory(category.id, 1))
+                );
+                setting.addExtraButton((button) =>
+                  button
+                    .setIcon("trash-2")
+                    .setTooltip(t("settings.categoryDelete"))
+                    .onClick(() => this.confirmDeleteCategory(category))
+                );
+              },
+            }))),
+        {
+          name: t("settings.categoryAdd"),
+          searchable: false,
+          render: (setting: Setting) => {
+            setting.setName(t("settings.categoryAdd")).addButton((button) =>
+              button
+                .setButtonText(t("settings.categoryAdd"))
+                .setCta()
+                .onClick(() => {
+                  const list = this.plugin.options.categories;
+                  this.writeCategories([
+                    ...list,
+                    {
+                      id: newCategoryId(list),
+                      name: t("settings.categoryNewName", { n: list.length + 1 }),
+                      color: CATEGORY_PALETTE[list.length % CATEGORY_PALETTE.length],
+                    },
+                  ]);
+                  this.update();
+                })
+            );
+          },
+        },
+      ],
     };
   }
 

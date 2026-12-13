@@ -699,6 +699,21 @@ export const en = {
   "quickAdd.repeatSeriesNote": "This entry repeats. Changes apply to the whole series, not to a single occurrence.",
   "quickAdd.errorRepeatUntilBeforeStart": "The repeat end date is before the start date.",
   "a11y.repeats": "repeats",
+  "quickAdd.fieldCategory": "Category",
+  "quickAdd.categoryCustom": "Custom colour",
+  "settings.categoriesCardTitle": "Categories",
+  "settings.categoriesCardSubtitle": "A shared name and colour for entries. Recolouring a category recolours its entries everywhere.",
+  "settings.categoriesEmpty": "No categories yet. Entries keep their own colours.",
+  "settings.categoryRowName": "Category {n}",
+  "settings.categoryNameLabel": "Category name",
+  "settings.categoryNamePlaceholder": "Name",
+  "settings.categoryMoveUp": "Move up",
+  "settings.categoryMoveDown": "Move down",
+  "settings.categoryDelete": "Delete category",
+  "settings.categoryAdd": "Add category",
+  "settings.categoryNewName": "Category {n}",
+  "settings.categoryDeleteTitle": "Delete category",
+  "settings.categoryDeleteText": "{count} entries use “{name}”. They keep its current colour and become uncategorised; their daily notes are updated.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

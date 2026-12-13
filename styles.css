@@ -4561,3 +4561,48 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 .otc-repeat-mark {
   color: var(--text-muted);
 }
+
+/* The category name in a list row's time column: a small chip, cut with an
+   ellipsis when the name is long */
+.otc-category-tag {
+  display: inline-block;
+  box-sizing: border-box;
+  max-width: 6em;
+  margin-right: 4px;
+  padding: 0 6px;
+  overflow: hidden;
+  vertical-align: bottom;
+  border-radius: var(--radius-s);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--font-ui-smaller);
+  line-height: 16px;
+  color: var(--text-muted);
+  background: var(--background-modifier-hover);
+}
+
+/* ---------- a category row in settings: name field, colour, reorder and delete
+   share the one control track every other row uses. The name takes what the
+   fixed-size colour swatch and the icon buttons leave, so every row's field is
+   the same width and the right edge is the card's. */
+.otc-settings .otc-card .setting-item.otc-category-row .setting-item-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.otc-settings .otc-card .setting-item.otc-category-row .setting-item-control > input[type="text"] {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 0;
+}
+
+.otc-settings .otc-card .setting-item.otc-category-row .setting-item-control > input[type="color"] {
+  flex: 0 0 48px;
+  width: 48px;
+  min-width: 48px;
+}
+
+.otc-settings .otc-card .setting-item.otc-category-row .setting-item-control > .clickable-icon {
+  flex: 0 0 auto;
+}

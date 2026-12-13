@@ -319,6 +319,8 @@ const sanitizeEventDetailed = (
       : crypto.randomUUID();
   seenIds?.add(cleanId);
 
+  const category =
+    typeof raw.category === "string" ? sanitizeTitle(raw.category).slice(0, 64) : "";
   const { ignored: timeIgnored, ...times } = readTimes(raw, start, end);
   const { ignored: repeatIgnored, repeat, doneDates } = readRepeat(raw, start);
   return {
@@ -329,6 +331,7 @@ const sanitizeEventDetailed = (
       end,
       ...times,
       color: cleanColor,
+      ...(category ? { category } : {}),
       reminder: readReminder(raw),
       createdAt:
         typeof createdAt === "string" ? createdAt : new Date().toISOString(),
@@ -375,6 +378,7 @@ export const toFrontmatterEntry = (
   ...(event.startTime ? { startTime: event.startTime } : {}),
   ...(event.endTime ? { endTime: event.endTime } : {}),
   color: event.color,
+  ...(event.category ? { category: event.category } : {}),
   ...(event.reminder
     ? {
         remindDaysBefore: event.reminder.offsets,

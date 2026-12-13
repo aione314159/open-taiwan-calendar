@@ -43,7 +43,7 @@ export const setEvents = (events: CalendarEvent[]): void =>
  * safe to call once per cell in a render pass.
  */
 export const eventsOnDate = (
-  events: CalendarEvent[],
+  events: readonly CalendarEvent[],
   dateStr: string
 ): CalendarEvent[] =>
   events.flatMap((e) =>

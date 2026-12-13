@@ -1,6 +1,7 @@
 import { App, Notice } from "obsidian";
 import { addDays, diffDays } from "../event/dateMath";
 import { setEventDone } from "../event/commands";
+import { withCategoryColors } from "../event/categories";
 import { reminderKey } from "../event/recurrence";
 import { collectDue, reminderCandidates } from "./due";
 import { readEvents } from "../event/store";
@@ -294,7 +295,10 @@ export const runReminderSweep = (
   for (const item of collectDue(events, state, today, nowTime, (key) => isSnoozed(key, nowMs))) {
     state[item.key] = today;
     changed = true;
-    due.push({ event: item.event, daysUntil: item.daysUntil, offset: item.offset });
+    // Drawn in its category's colour in the dialog and the notice; the stored
+    // entry is looked up again by anything that writes
+    const [shown] = withCategoryColors([item.event], settings.categories);
+    due.push({ event: shown, daysUntil: item.daysUntil, offset: item.offset });
   }
 
   // Prune the occurrences of events that no longer exist, or whose offsets

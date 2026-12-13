@@ -120,6 +120,8 @@ interface Draft {
   /** Empty means the entry does not repeat. */
   repeat: "" | RepeatFreq;
   repeatUntil: string;
+  /** A category id, or empty for "custom colour" (the entry's own colour). */
+  category: string;
   remind: boolean;
   /** Kept as the raw text so a half-typed "1, " is not thrown away mid-keystroke. */
   offsets: string;
@@ -160,6 +162,8 @@ export class QuickAddEventModal extends Modal {
   private offsetsRow: Setting | null = null;
   private timeRow: Setting | null = null;
   private repeatUntilRow: Setting | null = null;
+  /** The colour the entry had before a category took over, put back on "custom colour". */
+  private customColor = "";
   /** The colour was chosen by hand (or belongs to an existing entry) and stays put. */
   private colorTouched = false;
   /** Set while the dialog itself changes the colour, so that is not taken as the user's choice. */
@@ -197,6 +201,11 @@ export class QuickAddEventModal extends Modal {
           : eventDefaults.eventColor),
       startTime: existing?.startTime ?? preset.startTime ?? "",
       endTime: existing?.endTime ?? preset.endTime ?? "",
+      // A category that no longer exists is the same as none: the entry's own colour is used
+      category:
+        existing?.category && settingsStore.read().categories.some((c) => c.id === existing.category)
+          ? existing.category
+          : "",
       repeat: existing?.repeat?.freq ?? preset.repeat ?? "",
       repeatUntil: existing?.repeat?.until ?? preset.repeatUntil ?? "",
       remind: existing
@@ -356,6 +365,22 @@ export class QuickAddEventModal extends Modal {
       });
     this.syncRepeatFields();
 
+    // A category, when any exist: the entry follows its colour. "Custom
+    // colour" keeps the per-entry colour picker below in charge
+    const categories = settingsStore.read().categories;
+    if (categories.length > 0) {
+      new Setting(this.contentEl)
+        .setName(t("quickAdd.fieldCategory"))
+        .addDropdown((dropdown) => {
+          dropdown.addOption("", t("quickAdd.categoryCustom"));
+          for (const category of categories) dropdown.addOption(category.id, category.name);
+          dropdown.setValue(this.draft.category).onChange((value) => {
+            this.draft.category = value;
+            this.syncCategory();
+          });
+        });
+    }
+
     new Setting(this.contentEl)
       .setName(t("quickAdd.fieldColor"))
       .addColorPicker((picker) => {
@@ -407,6 +432,7 @@ export class QuickAddEventModal extends Modal {
       });
 
     this.syncReminderFields();
+    this.syncCategory();
 
     // Created empty and filled on failure, rather than created on demand: a row
     // that appears between two fields shifts everything below it, and the
@@ -486,6 +512,30 @@ export class QuickAddEventModal extends Modal {
     this.updateNotesInfo();
   }
 
+  /**
+   * Follow the category choice: a category's colour replaces the picker's (and
+   * the picker is disabled); "custom colour" gives the entry's own back.
+   */
+  private syncCategory(): void {
+    const picker = this.colorPicker;
+    if (!picker) return;
+    const category = settingsStore.read().categories.find((c) => c.id === this.draft.category);
+    if (category) {
+      if (!this.customColor) this.customColor = this.draft.color;
+      this.settingColor = true;
+      picker.setValue(category.color);
+      this.settingColor = false;
+      this.draft.color = category.color;
+    } else if (this.customColor) {
+      this.settingColor = true;
+      picker.setValue(this.customColor);
+      this.settingColor = false;
+      this.draft.color = this.customColor;
+      this.customColor = "";
+    }
+    picker.setDisabled(category !== undefined);
+  }
+
   /** The end-date row only matters while the entry repeats. */
   private syncRepeatFields(): void {
     const on = this.draft.repeat !== "";
@@ -507,7 +557,8 @@ export class QuickAddEventModal extends Modal {
         .querySelectorAll<HTMLInputElement>("input")
         .forEach((input) => (input.disabled = !on));
     }
-    if (this.colorTouched || !this.colorPicker) return;
+    // A category owns the colour while one is chosen
+    if (this.colorTouched || this.draft.category || !this.colorPicker) return;
     const { eventDefaults } = settingsStore.read();
     const color = on ? eventDefaults.reminderColor : eventDefaults.eventColor;
     this.settingColor = true;
@@ -652,7 +703,7 @@ export class QuickAddEventModal extends Modal {
   }
 
   private submit(): void {
-    const { title, start, end, color, remind, offsets, time, startTime, endTime, repeat, repeatUntil } = this.draft;
+    const { title, start, end, color, remind, offsets, time, startTime, endTime, repeat, repeatUntil, category } = this.draft;
     const cleanTitle = title.trim();
     if (cleanTitle.length === 0) {
       this.showError(t("quickAdd.errorEmptyTitle"), this.titleField?.inputEl);
@@ -744,6 +795,7 @@ export class QuickAddEventModal extends Modal {
       ...(startTime ? { startTime } : {}),
       ...(endTime ? { endTime } : {}),
       color,
+      ...(category ? { category } : {}),
       reminder,
       createdAt: this.preset.existing?.createdAt ?? new Date().toISOString(),
       // A series is never done as a whole; its done occurrences travel with it

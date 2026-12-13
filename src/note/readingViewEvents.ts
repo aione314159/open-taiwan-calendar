@@ -1,6 +1,7 @@
 import { App, MarkdownView, Plugin, TFile, setIcon, setTooltip } from "obsidian";
 import { openEditEvent, openQuickAddEvent, setEventDone } from "../event/commands";
 import { getDateFromFile } from "obsidian-daily-notes-interface";
+import { resolveEventColor } from "../event/categories";
 import { shortDate } from "../event/dateMath";
 import { formatEventTime } from "../event/eventTime";
 import { formatReminderSummary } from "../event/offsets";
@@ -99,7 +100,10 @@ const renderBlock = (app: App, events: CalendarEvent[], noteDate: string | null)
     const row = block.createDiv({ cls: `otc-event-row is-${phase}` });
     row.toggleClass("is-done", event.done);
     const rowDot = row.createDiv({ cls: "otc-event-row-dot" });
-    rowDot.style.setProperty("--otc-event-color", event.color);
+    rowDot.style.setProperty(
+      "--otc-event-color",
+      resolveEventColor(event, settingsStore.read().categories)
+    );
     rowDot.toggleClass("is-event", event.reminder === null);
 
     const text = row.createDiv({ cls: "otc-event-row-text" });
