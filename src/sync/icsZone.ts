@@ -90,3 +90,53 @@ export const zonedToEpoch = (
   const refined = guess - offsetMinutesAt(first, zone) * 60000;
   return refined;
 };
+
+/** `+0800` / `-0430` for an offset in minutes. */
+export const formatOffset = (minutes: number): string => {
+  const sign = minutes < 0 ? "-" : "+";
+  const abs = Math.abs(minutes);
+  return `${sign}${pad2(Math.floor(abs / 60))}${pad2(abs % 60)}`;
+};
+
+/** A zone's abbreviation at an instant (`CST`, `EDT`, or `GMT+8` where the runtime has no short name). */
+export const zoneAbbreviation = (ms: number, zone: string): string => {
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" }).formatToParts(new Date(ms));
+  return parts.find((p) => p.type === "timeZoneName")?.value ?? zone;
+};
+
+/** One change of UTC offset: the instant, and the offsets either side of it. */
+export interface ZoneTransition {
+  /** Epoch ms of the first instant on the new offset. */
+  at: number;
+  from: number;
+  to: number;
+}
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The offset changes of a zone during one calendar year (UTC days), found by
+ * sampling the offset once a day and bisecting to the minute where it moves.
+ */
+export const transitionsInYear = (year: number, zone: string): ZoneTransition[] => {
+  const result: ZoneTransition[] = [];
+  let day = Date.UTC(year, 0, 1);
+  const end = Date.UTC(year + 1, 0, 1);
+  let before = offsetMinutesAt(day, zone);
+  for (; day < end; day += DAY_MS) {
+    const next = day + DAY_MS;
+    const after = offsetMinutesAt(next, zone);
+    if (after !== before) {
+      let lo = day;
+      let hi = next;
+      while (hi - lo > 60_000) {
+        const mid = Math.floor((lo + hi) / 120_000) * 60_000;
+        if (offsetMinutesAt(mid, zone) === before) lo = mid;
+        else hi = mid;
+      }
+      result.push({ at: hi, from: before, to: after });
+      before = after;
+    }
+  }
+  return result;
+};

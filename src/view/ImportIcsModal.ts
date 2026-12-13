@@ -1,4 +1,5 @@
 import { App, FuzzySuggestModal, Modal, Setting, TFile } from "obsidian";
+import { formatEventTime } from "../event/eventTime";
 import { MAX_EVENT_DAYS, dailyNoteExists, daysOf } from "../event/noteStore";
 import { t } from "../i18n";
 import type { TranslationKey } from "../i18n";
@@ -104,7 +105,8 @@ export class ImportIcsModal extends Modal {
       body.createDiv({ cls: "otc-import-title", text: row.event.title });
       const range =
         row.event.start === row.event.end ? row.event.start : `${row.event.start} – ${row.event.end}`;
-      const when = row.event.startTime ? `${range} ${row.event.startTime}` : range;
+      const clock = formatEventTime(row.event);
+      const when = clock ? `${range} ${clock}` : range;
       body.createDiv({
         cls: "otc-import-meta",
         text: row.event.reminder ? `${when} · ${t("import.hasReminder")}` : when,
