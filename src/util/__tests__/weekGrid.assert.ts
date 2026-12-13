@@ -1,7 +1,7 @@
 // Run with: npx ts-node --transpile-only -O '{"module":"commonjs"}' src/util/__tests__/weekGrid.assert.ts
 import assert from "node:assert/strict";
 import moment from "moment";
-import { gridStartIso, mondayColumn } from "../weekGrid";
+import { gridRowCount, gridStartIso, mondayColumn } from "../weekGrid";
 
 const MON = 1;
 const SUN = 0;
@@ -30,5 +30,14 @@ const rowStart = (firstDow: number): string => {
 assert.equal(rowStart(SUN), "2026-12-13");
 assert.equal(moment(rowStart(SUN)).add(mondayColumn(SUN), "day").isoWeek(), 51);
 assert.equal(moment(rowStart(MON)).add(mondayColumn(MON), "day").isoWeek(), 51);
+
+// Row counts: fixed is always six; by month depends on the lead-in and length
+assert.equal(gridRowCount("2026-12-01", MON, true), 6);
+assert.equal(gridRowCount("2026-12-01", MON, false), 5);
+assert.equal(gridRowCount("2027-02-01", MON, false), 4); // a Monday, 28 days
+assert.equal(gridRowCount("2026-08-01", MON, false), 6); // a Saturday, 31 days
+assert.equal(gridRowCount("2026-12-01", SUN, false), 5);
+assert.equal(gridRowCount("2027-02-01", SUN, false), 5); // Monday start of a Sunday-first grid
+assert.equal(gridRowCount("2024-02-01", MON, false), 5); // leap year, a Thursday
 
 console.log("weekGrid: all assertions passed");

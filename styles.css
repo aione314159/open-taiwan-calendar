@@ -1728,6 +1728,20 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   padding-bottom: calc(var(--otc-dot-size) + 2px);
 }
 
+/* A neighbouring month's date with those hidden: the cell keeps the size of a
+   day so the rows and columns stay aligned, and does and shows nothing. */
+.otc-day.is-blank {
+  pointer-events: none;
+  cursor: default;
+}
+
+/* A neighbouring month's date with those hidden: the cell keeps the size of a
+   day so the rows and columns stay aligned, and does and shows nothing. */
+.otc-day.is-blank {
+  pointer-events: none;
+  cursor: default;
+}
+
 .otc-side-cell {
   width: 40px;
   height: 42px;
