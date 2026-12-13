@@ -75,6 +75,9 @@ export interface DayCellProps {
   disabled: boolean;
   disabledHint: string | undefined;
   hoverPreview: boolean;
+  /** The weekdays (0 = Sunday) a grid row starts and ends on. */
+  firstDow: number;
+  lastDow: number;
   /** Clicks only select, so a double-click is what opens the note. */
   doubleClickOpens: boolean;
   events: readonly CalendarEvent[];
@@ -147,6 +150,8 @@ const DayCell: React.FC<DayCellProps> = ({
   disabled,
   disabledHint,
   hoverPreview,
+  firstDow,
+  lastDow,
   doubleClickOpens,
   events,
   inline,
@@ -159,13 +164,13 @@ const DayCell: React.FC<DayCellProps> = ({
   const date = moment(iso, "YYYY-MM-DD");
   const { dateStr, isWork, isHoliday } = formatDate(date, overrides);
   // A multi-day entry joins this cell to its neighbours in the same week
-  // row: Monday starts a row and Sunday ends it, so the band breaks there
+  // row: the first weekday starts a row and the last ends it, so the band breaks there
   const multiDay = events.filter((e) => e.start !== e.end);
   // Every entry on the day is over (or handled): drawn quietly, so the
   // frames that still matter stand out
   const eventsPast = events.length > 0 && events.every((e) => phaseOf(e, todayIso) === "past");
-  const spanLeft = date.day() !== 1 && multiDay.some((e) => e.start < iso);
-  const spanRight = date.day() !== 0 && multiDay.some((e) => e.end > iso);
+  const spanLeft = date.day() !== firstDow && multiDay.some((e) => e.start < iso);
+  const spanRight = date.day() !== lastDow && multiDay.some((e) => e.end > iso);
   // The accessible name lives in a hidden span: aria-label would also be
   // shown by Obsidian as a tooltip, and the tooltip has its own content
   const a11yName = [
