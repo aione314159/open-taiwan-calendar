@@ -292,6 +292,11 @@ export default class MainSettingTable extends PluginSettingTab {
           appearance: { showOutsideDays: value !== false },
         }));
         break;
+      case "appearance.wheelNavigation":
+        this.plugin.writeOptions(() => ({
+          appearance: { wheelNavigation: value === true },
+        }));
+        break;
       case "appearance.taskProgress":
         this.plugin.writeOptions(() => ({ appearance: { taskProgress: value as boolean } }));
         break;
@@ -608,6 +613,11 @@ export default class MainSettingTable extends PluginSettingTab {
           name: t("settings.showOutsideDaysName"),
           desc: t("settings.showOutsideDaysDesc"),
           control: { type: "toggle", key: "appearance.showOutsideDays" },
+        },
+        {
+          name: t("settings.wheelNavName"),
+          desc: t("settings.wheelNavDesc"),
+          control: { type: "toggle", key: "appearance.wheelNavigation" },
         },
         {
           name: t("settings.taskProgressName"),
