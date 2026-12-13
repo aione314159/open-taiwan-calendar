@@ -139,6 +139,14 @@ export interface AppearanceSetting {
   upcoming: boolean;
   /** Whether that list is folded to its heading. */
   upcomingCollapsed: boolean;
+  /**
+   * How far ahead that list reaches: the next 7 or 30 days from today, or the
+   * rest of the year the grid shows (the long-standing behaviour, and the
+   * default). Anything else stored is read as "year".
+   */
+  upcomingRange: "7d" | "30d" | "year";
+  /** The most entries that list shows; 0 means no limit. */
+  upcomingLimit: number;
   /** Whether the holiday statistics under the grid are folded to their heading. */
   holidayStatsCollapsed: boolean;
 }
@@ -348,6 +356,8 @@ export const defaultSetting: PluginSetting = {
     dayPanelCollapsed: false,
     upcoming: true,
     upcomingCollapsed: false,
+    upcomingRange: "year",
+    upcomingLimit: 0,
     // Folded by default: a year's list of long weekends is a dozen lines, and
     // the grid is what the panel is opened for
     holidayStatsCollapsed: true,

@@ -1,7 +1,7 @@
 import React, { useId, useState } from "react";
 import classNames from "classnames";
 import { diffDays, shortDate } from "../event/dateMath";
-import { phaseOf } from "../event/phase";
+import { normalizeUpcomingLimit, normalizeUpcomingRange, selectUpcoming } from "../event/upcoming";
 import { useEvents } from "../event/store";
 import type { CalendarEvent } from "../event/types";
 import { t } from "../i18n";
@@ -64,8 +64,10 @@ export const SectionTag: React.FC<{ section: string | null | undefined }> = ({ s
  */
 const Upcoming: React.FC<{
   onEdit: (event: CalendarEvent) => void;
+  /** Opens the full list: what the "N more" line does. */
+  onShowAll: () => void;
   onSaveSettings: () => void;
-}> = ({ onEdit, onSaveSettings }) => {
+}> = ({ onEdit, onShowAll, onSaveSettings }) => {
   const instance = useId().replace(/:/g, "");
   const bodyId = `otc-upcoming-${instance}`;
   const pastId = `otc-upcoming-past-${instance}`;
@@ -73,6 +75,8 @@ const Upcoming: React.FC<{
   const sections = useEventSections((state) => state);
   const show = useSetting((state) => state.appearance.upcoming);
   const collapsed = useSetting((state) => state.appearance.upcomingCollapsed);
+  const range = normalizeUpcomingRange(useSetting((state) => state.appearance.upcomingRange));
+  const limit = normalizeUpcomingLimit(useSetting((state) => state.appearance.upcomingLimit));
   const todayMoment = useToday();
   const [showPast, setShowPast] = useState(false);
   const { listOpen, anchor } = useCalendarView();
@@ -80,21 +84,22 @@ const Upcoming: React.FC<{
   if (!show || listOpen) return null;
 
   const today = todayMoment.format("YYYY-MM-DD");
-  // The year the grid shows, not today's: paging to 2027 lists 2027
-  const year = Number(anchor.slice(0, 4));
+  // The year the grid shows, not today's: paging to 2027 lists 2027. The 7 and
+  // 30 day windows start from today whatever the grid shows.
+  const year = range === "year" ? Number(anchor.slice(0, 4)) : todayMoment.year();
   const isThisYear = year === todayMoment.year();
   const first = `${year}-01-01`;
-  const last = `${year}-12-31`;
-  const ahead: CalendarEvent[] = [];
-  const past: CalendarEvent[] = [];
-  for (const event of events) {
-    if (event.end < first || event.start > last) continue;
-    (phaseOf(event, today) === "past" ? past : ahead).push(event);
-  }
+  const selection = selectUpcoming(events, {
+    today,
+    gridYear: Number(anchor.slice(0, 4)),
+    range,
+    limit,
+  });
+  const past = selection.past;
   // Under its start date, or under today once begun; never before the year's
   // first day, for an entry that began in the year before
   const aheadGroups = groupBy(
-    ahead,
+    selection.ahead,
     (event) => [event.start, today, first].reduce((a, b) => (a > b ? a : b)),
     false
   );
@@ -153,29 +158,51 @@ const Upcoming: React.FC<{
   return (
     <div className={classNames("otc-upcoming", { "is-collapsed": collapsed })}>
       <SectionHeader
-        title={t(isThisYear ? "upcoming.title" : "upcoming.titleYear", { year })}
+        title={
+          range === "7d"
+            ? t("upcoming.title7d")
+            : range === "30d"
+              ? t("upcoming.title30d")
+              : t(isThisYear ? "upcoming.title" : "upcoming.titleYear", { year })
+        }
         expanded={!collapsed}
         onToggle={toggle}
         controls={bodyId}
       />
       <Collapse open={!collapsed} id={bodyId}>
           {aheadGroups.length === 0 ? (
-            <div className="otc-upcoming-empty">{t(isThisYear ? "upcoming.empty" : "upcoming.emptyYear", { year })}</div>
+            <div className="otc-upcoming-empty">
+              {range === "7d"
+                ? t("upcoming.empty7d")
+                : range === "30d"
+                  ? t("upcoming.empty30d")
+                  : t(isThisYear ? "upcoming.empty" : "upcoming.emptyYear", { year })}
+            </div>
           ) : (
             aheadGroups.map((group) => renderGroup(group, false))
           )}
-          {pastGroups.length > 0 && (
+          {selection.moreAhead > 0 && (
+            <button type="button" className="otc-upcoming-more" onClick={onShowAll}>
+              {t("upcoming.more", { count: selection.moreAhead })}
+            </button>
+          )}
+          {selection.pastTotal > 0 && (
             <>
               <SectionHeader
                 sub
                 title={t("upcoming.pastTitle")}
-                aside={String(past.length)}
+                aside={String(selection.pastTotal)}
                 expanded={showPast}
                 onToggle={() => setShowPast(!showPast)}
                 controls={pastId}
               />
               <div id={pastId} hidden={!showPast}>
                 {showPast && pastGroups.map((group) => renderGroup(group, true))}
+                {showPast && selection.morePast > 0 && (
+                  <button type="button" className="otc-upcoming-more" onClick={onShowAll}>
+                    {t("upcoming.more", { count: selection.morePast })}
+                  </button>
+                )}
               </div>
             </>
           )}

@@ -61,6 +61,8 @@ export const mountUpcomingRoot = (app: App, container: Element): Root => {
   root.render(
     <Upcoming
       onEdit={(event) => openEditEvent(app, event)}
+      // The same action as the toolbar's list button
+      onShowAll={() => toggleListPanel()}
       onSaveSettings={() => app.workspace.trigger("open-taiwan-calendar:save-settings")}
     />
   );
