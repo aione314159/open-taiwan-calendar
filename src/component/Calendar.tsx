@@ -1,6 +1,7 @@
 import React, {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useId,
   useRef,
@@ -644,6 +645,26 @@ const Calendar: React.FC<CalendarProps> = ({
     [mode, monthsOfYear, holidayOverrides]
   );
 
+  // How many title chips a cell has room for, from the height of its chip
+  // area (the same for every cell, so one is measured). Only the wide tiers
+  // draw chips. Measured before paint so the first wide frame is right.
+  const [chipRows, setChipRows] = useState(0);
+  useLayoutEffect(() => {
+    if (tier === "narrow" || mode !== "month") return;
+    const area = rootRef.current?.querySelector<HTMLElement>(".otc-day:not(.is-blank) .otc-chips");
+    if (!area) return;
+    const measure = (): void => {
+      const style = getComputedStyle(area);
+      const rowHeight = parseFloat(style.getPropertyValue("--otc-chip-h")) || 16;
+      const gap = parseFloat(style.getPropertyValue("--otc-chip-gap")) || 2;
+      setChipRows(Math.max(0, Math.floor((area.clientHeight + gap) / (rowHeight + gap))));
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(area);
+    return () => observer.disconnect();
+  }, [tier, mode, monthFirstIso, showOutsideDays, layout]);
+
   const todayIso = today.format("YYYY-MM-DD");
   const dayDisabled = !isNoteTypeEnabled(NoteType.DAILY);
   const dailyDisabledHint = dayDisabled ? granularityDisabledHint(NoteType.DAILY) : undefined;
@@ -658,6 +679,8 @@ const Calendar: React.FC<CalendarProps> = ({
       return handlers;
     },
     dayKey,
+    openEvent: onEditEvent,
+    selectDay: (iso) => selectDate(iso),
     contextMenu: (event, date, disabled) => {
       event.preventDefault();
       onContextMenu(event.nativeEvent, date, NoteType.DAILY, notes[NoteType.DAILY], disabled);
@@ -699,6 +722,8 @@ const Calendar: React.FC<CalendarProps> = ({
         // Unique per calendar: the sidebar and the floating panel can both be open
         labelId={`${labelPrefix}-${iso}`}
         actions={cellActions}
+        chips={tier !== "narrow"}
+        chipRows={tier !== "narrow" ? chipRows : 0}
       />
     );
   };

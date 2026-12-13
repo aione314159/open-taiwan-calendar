@@ -55,6 +55,10 @@ export interface DayCellActions {
   /** Arrow keys and friends. Returns whether the key was handled. */
   dayKey: (event: React.KeyboardEvent, date: Moment) => boolean;
   contextMenu: (event: React.MouseEvent, date: Moment, disabled: boolean) => void;
+  /** A title chip was clicked: open that entry, as the day panel does. */
+  openEvent: (event: CalendarEvent) => void;
+  /** The "N more" chip was clicked: select the day, which the day panel follows. */
+  selectDay: (iso: string) => void;
 }
 
 export interface DayCellProps {
@@ -88,7 +92,18 @@ export interface DayCellProps {
   overrides: Record<number, RocHolidayEntry[]>;
   labelId: string;
   actions: React.MutableRefObject<DayCellActions>;
+  /** The wide tiers: entries are listed as title chips instead of dots. */
+  chips: boolean;
+  /** How many chip rows the cell has room for (measured from its height). */
+  chipRows: number;
 }
+
+/**
+ * The entries a cell shows as chips: all of them when they fit, otherwise one
+ * row fewer than fits, because the last row is taken by "N more".
+ */
+const visibleChips = (events: readonly CalendarEvent[], rows: number): readonly CalendarEvent[] =>
+  events.length <= rows ? events : events.slice(0, Math.max(0, rows - 1));
 
 const sameEvent = (a: CalendarEvent, b: CalendarEvent): boolean =>
   a === b ||
@@ -161,6 +176,8 @@ const DayCell: React.FC<DayCellProps> = ({
   overrides,
   labelId,
   actions,
+  chips,
+  chipRows,
 }) => {
   const date = moment(iso, "YYYY-MM-DD");
   const { dateStr, holidayName, isWork, isHoliday } = formatDate(date, overrides);
@@ -278,7 +295,60 @@ const DayCell: React.FC<DayCellProps> = ({
           ))}
         </div>
       )}
-      <EventBars events={[...events]} hasNote={hasNote} inline={[...inline]} tasks={tasks} />
+      {chips && (
+        <div className="otc-chips">
+          {chipRows > 0 &&
+            visibleChips(events, chipRows).map((event) => (
+              <button
+                key={event.id}
+                type="button"
+                tabIndex={-1}
+                className={classNames("otc-chip", {
+                  "is-event": event.reminder === null,
+                  "is-done": event.done,
+                  "is-continued": event.start < iso,
+                })}
+                style={{ "--otc-event-color": event.color } as React.CSSProperties}
+                aria-label={t("chip.label", { title: event.title, date: date.format(t("tooltip.dateFormat")) })}
+                // Opening an entry is not clicking the day: nothing here may
+                // reach the cell, which would open or create its note
+                onClick={(click) => {
+                  click.stopPropagation();
+                  actions.current.openEvent(event);
+                }}
+                onDoubleClick={(click) => click.stopPropagation()}
+                onKeyDown={(key) => key.stopPropagation()}
+              >
+                <span className="otc-chip-mark" aria-hidden="true" />
+                <span className="otc-chip-title">{event.title}</span>
+              </button>
+            ))}
+          {chipRows > 0 && events.length > chipRows && (
+            <button
+              type="button"
+              tabIndex={-1}
+              className="otc-chip-more"
+              onClick={(click) => {
+                click.stopPropagation();
+                actions.current.selectDay(iso);
+              }}
+              onDoubleClick={(click) => click.stopPropagation()}
+              onKeyDown={(key) => key.stopPropagation()}
+            >
+              {t("chip.more", { count: events.length - Math.max(0, chipRows - 1) })}
+            </button>
+          )}
+        </div>
+      )}
+      {/* The marks that are not entries (the note dot, the inline-reminder
+          diamond) stay in the cell's corner in every tier. Where no chip row
+          fits, the entries fall back to dots. */}
+      <EventBars
+        events={chips && chipRows > 0 ? [] : [...events]}
+        hasNote={hasNote}
+        inline={[...inline]}
+        tasks={tasks}
+      />
     </div>
   );
 };
