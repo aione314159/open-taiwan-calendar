@@ -29,6 +29,41 @@ body {
 }
 
 /* ============================================================
+   Ground colours with a safety net.
+   Glass fills, the faded text colour and the cell shading are computed from the
+   theme's background colours with color-mix(). A custom property holding
+   something that is not a colour (a gradient or an image from a community
+   theme, a typo in a snippet) turns every one of those into an invalid value
+   and the surface falls back to transparent. Registering the two ground
+   colours as <color> changes what "invalid" means: the declaration on .otc-ui
+   is dropped at computed-value time and the value is inherited from the
+   fallbacks on body below, which are the stock light / dark colours.
+   Every calendar surface reads --otc-bg-1 / --otc-bg-2 instead of the theme
+   variables, so the fallback covers all of them.
+   ============================================================ */
+@property --otc-bg-1 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --otc-bg-2 {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #f6f6f6;
+}
+
+body {
+  --otc-bg-1: #ffffff;
+  --otc-bg-2: #f6f6f6;
+}
+
+body.theme-dark {
+  --otc-bg-1: #1e1e1e;
+  --otc-bg-2: #262626;
+}
+
+/* ============================================================
    Surface tokens (UI style foundation).
    Every calendar surface -- panel, card, popover, divider, corner, shadow,
    blur -- reads these instead of naming an Obsidian variable or a number
@@ -48,12 +83,15 @@ body {
    ============================================================ */
 .otc-ui,
 .otc-style-classic {
+  --otc-bg-1: var(--background-primary); /* falls back to the body values above when the theme's is not a colour */
+  --otc-bg-2: var(--background-secondary);
+  --otc-floor: 0%; /* least opacity a glass fill may have; raised under a translucent window */
   --otc-surface-panel: transparent; /* the grid's own panel; classic has no fill, the leaf shows through */
   --otc-surface-card: transparent; /* the day panel, the upcoming list and the list panel */
-  --otc-surface-float: var(--background-primary); /* the jump / legend popover */
-  --otc-surface-window: color-mix(in srgb, var(--background-primary) 92%, transparent); /* the floating panel */
-  --otc-surface-head: var(--background-primary); /* sticky section header */
-  --otc-surface-head-dock: var(--background-secondary); /* the same header in a side dock leaf */
+  --otc-surface-float: var(--otc-bg-1); /* the jump / legend popover */
+  --otc-surface-window: color-mix(in srgb, var(--otc-bg-1) 92%, transparent); /* the floating panel */
+  --otc-surface-head: var(--otc-bg-1); /* sticky section header */
+  --otc-surface-head-dock: var(--otc-bg-2); /* the same header in a side dock leaf */
   --otc-border: var(--background-modifier-border);
   --otc-radius-s: var(--radius-s);
   --otc-radius-m: var(--radius-m);
@@ -98,12 +136,12 @@ body {
    is unsupported (the @supports block below).
    ============================================================ */
 .otc-style-translucent {
-  --otc-surface-panel: color-mix(in srgb, var(--background-primary) 80%, transparent);
-  --otc-surface-card: color-mix(in srgb, var(--background-primary) 80%, transparent);
-  --otc-surface-float: color-mix(in srgb, var(--background-primary) 90%, transparent);
-  --otc-surface-window: color-mix(in srgb, var(--background-primary) 78%, transparent);
-  --otc-surface-head: color-mix(in srgb, var(--background-primary) 92%, transparent);
-  --otc-surface-head-dock: color-mix(in srgb, var(--background-primary) 92%, transparent);
+  --otc-surface-panel: color-mix(in srgb, var(--otc-bg-1) max(80%, var(--otc-floor)), transparent);
+  --otc-surface-card: color-mix(in srgb, var(--otc-bg-1) max(80%, var(--otc-floor)), transparent);
+  --otc-surface-float: color-mix(in srgb, var(--otc-bg-1) max(90%, var(--otc-floor)), transparent);
+  --otc-surface-window: color-mix(in srgb, var(--otc-bg-1) max(78%, var(--otc-floor)), transparent);
+  --otc-surface-head: color-mix(in srgb, var(--otc-bg-1) max(92%, var(--otc-floor)), transparent);
+  --otc-surface-head-dock: color-mix(in srgb, var(--otc-bg-1) max(92%, var(--otc-floor)), transparent);
   --otc-radius-card: 14px;
   --otc-radius-l: 16px;
   --otc-shadow-card: 0 0 0 1px var(--otc-border), 0 4px 16px color-mix(in srgb, black 8%, transparent);
@@ -174,12 +212,12 @@ body {
    steady ground. Contrast is measured the same way as for translucent.
    ============================================================ */
 .otc-style-liquid {
-  --otc-surface-panel: color-mix(in srgb, var(--background-primary) 72%, transparent);
-  --otc-surface-card: color-mix(in srgb, var(--background-primary) 72%, transparent);
-  --otc-surface-float: color-mix(in srgb, var(--background-primary) 78%, transparent);
-  --otc-surface-window: color-mix(in srgb, var(--background-primary) 68%, transparent);
-  --otc-surface-head: color-mix(in srgb, var(--background-primary) 88%, transparent);
-  --otc-surface-head-dock: color-mix(in srgb, var(--background-primary) 88%, transparent);
+  --otc-surface-panel: color-mix(in srgb, var(--otc-bg-1) max(72%, var(--otc-floor)), transparent);
+  --otc-surface-card: color-mix(in srgb, var(--otc-bg-1) max(72%, var(--otc-floor)), transparent);
+  --otc-surface-float: color-mix(in srgb, var(--otc-bg-1) max(78%, var(--otc-floor)), transparent);
+  --otc-surface-window: color-mix(in srgb, var(--otc-bg-1) max(68%, var(--otc-floor)), transparent);
+  --otc-surface-head: color-mix(in srgb, var(--otc-bg-1) max(88%, var(--otc-floor)), transparent);
+  --otc-surface-head-dock: color-mix(in srgb, var(--otc-bg-1) max(88%, var(--otc-floor)), transparent);
   --otc-border: color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
   --otc-radius-card: 22px;
   --otc-radius-l: 24px;
@@ -196,7 +234,7 @@ body {
   --otc-shadow-card: var(--otc-highlight), 0 0 0 1px var(--otc-border), 0 10px 28px color-mix(in srgb, black 12%, transparent);
   --otc-shadow-s: var(--otc-highlight), 0 8px 24px color-mix(in srgb, black 16%, transparent);
   --otc-shadow-l: var(--otc-highlight), 0 14px 40px color-mix(in srgb, black 20%, transparent);
-  --otc-group-bg: color-mix(in srgb, var(--background-primary) 55%, transparent);
+  --otc-group-bg: color-mix(in srgb, var(--otc-bg-1) max(55%, var(--otc-floor)), transparent);
   --otc-group-shadow: var(--otc-highlight), 0 4px 14px color-mix(in srgb, black 10%, transparent);
   --otc-group-padding: 2px;
   --otc-modes-border: 1px solid transparent;
@@ -275,16 +313,16 @@ body {
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .otc-style-translucent,
   .otc-style-liquid {
-    --otc-surface-panel: var(--background-primary);
-    --otc-surface-card: var(--background-primary);
-    --otc-surface-float: var(--background-primary);
-    --otc-surface-window: var(--background-primary);
-    --otc-surface-head: var(--background-primary);
-    --otc-surface-head-dock: var(--background-primary);
+    --otc-surface-panel: var(--otc-bg-1);
+    --otc-surface-card: var(--otc-bg-1);
+    --otc-surface-float: var(--otc-bg-1);
+    --otc-surface-window: var(--otc-bg-1);
+    --otc-surface-head: var(--otc-bg-1);
+    --otc-surface-head-dock: var(--otc-bg-1);
   }
 
   .otc-style-liquid {
-    --otc-group-bg: var(--background-primary);
+    --otc-group-bg: var(--otc-bg-1);
   }
 }
 
@@ -304,23 +342,23 @@ body {
    ============================================================ */
 .otc-reduce-transparency.otc-style-translucent,
 .otc-reduce-transparency.otc-style-liquid {
-  --otc-surface-panel: var(--background-primary);
-  --otc-surface-card: var(--background-primary);
-  --otc-surface-float: var(--background-primary);
-  --otc-surface-window: var(--background-primary);
-  --otc-surface-head: var(--background-primary);
-  --otc-surface-head-dock: var(--background-primary);
+  --otc-surface-panel: var(--otc-bg-1);
+  --otc-surface-card: var(--otc-bg-1);
+  --otc-surface-float: var(--otc-bg-1);
+  --otc-surface-window: var(--otc-bg-1);
+  --otc-surface-head: var(--otc-bg-1);
+  --otc-surface-head-dock: var(--otc-bg-1);
   --otc-border: var(--background-modifier-border);
   --otc-blur-panel: none;
   --otc-blur-float: none;
   --otc-blur-window: none;
   --otc-blur-group: none;
-  --otc-group-bg: var(--background-primary);
+  --otc-group-bg: var(--otc-bg-1);
   --otc-modes-border: 1px solid var(--background-modifier-border);
   --otc-glass-hover: var(--background-modifier-hover);
   --otc-glass-open: var(--background-modifier-hover);
   --otc-glass-cell-open: transparent;
-  --otc-glass-mark: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
+  --otc-glass-mark: color-mix(in srgb, var(--interactive-accent) 10%, var(--otc-bg-1));
 }
 
 .otc-reduce-transparency > .otc-aura {
@@ -330,23 +368,23 @@ body {
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   .otc-style-translucent,
   .otc-style-liquid {
-    --otc-surface-panel: var(--background-primary);
-    --otc-surface-card: var(--background-primary);
-    --otc-surface-float: var(--background-primary);
-    --otc-surface-window: var(--background-primary);
-    --otc-surface-head: var(--background-primary);
-    --otc-surface-head-dock: var(--background-primary);
+    --otc-surface-panel: var(--otc-bg-1);
+    --otc-surface-card: var(--otc-bg-1);
+    --otc-surface-float: var(--otc-bg-1);
+    --otc-surface-window: var(--otc-bg-1);
+    --otc-surface-head: var(--otc-bg-1);
+    --otc-surface-head-dock: var(--otc-bg-1);
     --otc-border: var(--background-modifier-border);
     --otc-blur-panel: none;
     --otc-blur-float: none;
     --otc-blur-window: none;
     --otc-blur-group: none;
-    --otc-group-bg: var(--background-primary);
+    --otc-group-bg: var(--otc-bg-1);
     --otc-modes-border: 1px solid var(--background-modifier-border);
     --otc-glass-hover: var(--background-modifier-hover);
     --otc-glass-open: var(--background-modifier-hover);
     --otc-glass-cell-open: transparent;
-    --otc-glass-mark: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
+    --otc-glass-mark: color-mix(in srgb, var(--interactive-accent) 10%, var(--otc-bg-1));
   }
 
   .otc-style-translucent > .otc-aura,
@@ -374,7 +412,7 @@ body {
 
   .otc-calendar.otc-style-translucent,
   .otc-calendar.otc-style-liquid {
-    --otc-text-faded: color-mix(in srgb, var(--text-normal) 88%, var(--background-primary));
+    --otc-text-faded: color-mix(in srgb, var(--text-normal) 88%, var(--otc-bg-1));
   }
 }
 
@@ -391,6 +429,20 @@ body {
     animation-duration: 0s !important;
     animation-delay: 0s !important;
   }
+}
+
+/* Obsidian's "translucent window" (body.is-translucent) lets the sidebar leaf
+   itself show the desktop through, so a glass fill that is already see-through
+   would sit on an unknown colour. The glass styles keep at least 94% opacity
+   there, and classic, which has no fill of its own, gets a near-solid one for
+   the grid and the cards below it so the text never sits on the desktop. */
+body.is-translucent .otc-ui {
+  --otc-floor: 94%;
+}
+
+body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
+  --otc-surface-panel: color-mix(in srgb, var(--otc-bg-1) 94%, transparent);
+  --otc-surface-card: color-mix(in srgb, var(--otc-bg-1) 94%, transparent);
 }
 
 /* 12% of orange over a light ground reads as a wash; over a dark one it is
@@ -1728,7 +1780,7 @@ body {
 
 .otc-badge.is-workday {
   background: var(--text-normal);
-  color: var(--background-primary);
+  color: var(--otc-bg-1);
 }
 
 .otc-cell.is-current {
@@ -1743,14 +1795,14 @@ body {
    Belongs to the month either side of the one on screen: muted text on a
    faint panel, so it reads as "not this month" next to a past day. */
 .otc-cell.is-outside:not(.has-event) {
-  background: var(--background-secondary);
+  background: var(--otc-bg-2);
 }
 
 .otc-calendar {
   /* Mixed from the theme's own text and background rather than taken from
      --text-muted, which some themes set lighter than 4.5:1 (#7f7f7f on white
      is 3.9:1). 65% of the text colour measures 5.9:1 light, 4.9:1 dark. */
-  --otc-text-faded: color-mix(in srgb, var(--text-normal) 65%, var(--background-primary));
+  --otc-text-faded: color-mix(in srgb, var(--text-normal) 65%, var(--otc-bg-1));
 }
 
 .otc-cell.is-outside:not(.is-weekend):not(.is-holiday),
