@@ -4,6 +4,7 @@ import { mountCalendarRoot } from "../component/CalendarRoot";
 import { t } from "../i18n";
 import type { TranslationKey } from "../i18n";
 import { fitScale, FitScaleController } from "../util/fitScale";
+import { bindUiStyle } from "../util/uiStyle";
 
 export interface FloatingCalendarPanelOptions {
   onMove: (x: number, y: number) => void;
@@ -40,6 +41,7 @@ export class FloatingCalendarPanel {
   private readonly scaleEl: HTMLElement;
   private root: Root | null = null;
   private scaleController: FitScaleController | null = null;
+  private unbindUiStyle: (() => void) | null = null;
   private dragging = false;
   private dragOffsetX = 0;
   private dragOffsetY = 0;
@@ -63,6 +65,7 @@ export class FloatingCalendarPanel {
     // tree. Every child below is created through its parent's helper instead,
     // so the whole panel goes through Obsidian's DOM API.
     this.el = createDiv({ cls: "otc-floating-panel" });
+    this.unbindUiStyle = bindUiStyle(this.el);
     this.el.style.left = `${x}px`;
     this.el.style.top = `${y}px`;
     this.el.style.width = `${Math.max(width, MIN_WIDTH)}px`;
@@ -173,6 +176,8 @@ export class FloatingCalendarPanel {
     this.doc.removeEventListener("mousemove", this.onResizeMove);
     this.doc.removeEventListener("mouseup", this.onResizeEnd);
     this.scaleController?.destroy();
+    this.unbindUiStyle?.();
+    this.unbindUiStyle = null;
     this.root?.unmount();
     this.el.remove();
   }

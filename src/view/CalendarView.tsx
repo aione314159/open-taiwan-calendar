@@ -10,6 +10,7 @@ import {
   mountUpcomingRoot,
 } from "../component/CalendarRoot";
 import { fitScale, FitScaleController } from "../util/fitScale";
+import { bindUiStyle } from "../util/uiStyle";
 import { t } from "src/i18n";
 // Type-only import: it produces no require at runtime, so it is not a module dependency
 import type OpenTaiwanCalendarPlugin from "src/main";
@@ -21,6 +22,7 @@ export class CalendarView extends ItemView {
   private upcomingRoot: Root | null = null;
   private dayPanelRoot: Root | null = null;
   private unwatchList: (() => void) | null = null;
+  private unbindUiStyle: (() => void) | null = null;
   private scaleController: FitScaleController | null = null;
   readonly plugin: OpenTaiwanCalendarPlugin | null = null;
 
@@ -82,6 +84,12 @@ export class CalendarView extends ItemView {
     this.dayPanelRoot?.unmount();
     this.dayPanelRoot = null;
     mountEl.empty();
+
+    // The day panel, the upcoming list and the list panel sit beside the grid's
+    // React root rather than inside it, so the style classes go on the common
+    // container for them to inherit the surface tokens
+    this.unbindUiStyle?.();
+    this.unbindUiStyle = bindUiStyle(mountEl);
 
     // Fit-to-container scaling is always applied and is not a setting: in a
     // narrow sidebar, not shrinking clips the content off on the right; in a
@@ -162,6 +170,8 @@ export class CalendarView extends ItemView {
   }
 
   async onClose() {
+    this.unbindUiStyle?.();
+    this.unbindUiStyle = null;
     this.unwatchList?.();
     this.scaleController?.destroy();
     this.scaleController = null;
