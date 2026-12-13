@@ -18,7 +18,7 @@ import { indexByDate, indexByRange, NO_ITEMS } from "../event/dayIndex";
 import { useInlineReminders } from "../event/inlineReminders";
 import { useTaskStats } from "../note/taskStats";
 import { useActiveNote } from "../state/activeNote";
-import { selectDate } from "../state/selection";
+import { selectDate, useSelectedDate } from "../state/selection";
 import {
   readDisplayMonth,
   setDisplayMonth,
@@ -222,6 +222,7 @@ const Calendar: React.FC<CalendarProps> = ({
   // re-render (or reopening the sidebar) keeps them; see state/view.ts
   const view = useCalendarView();
   const activeNote = useActiveNote();
+  const selectedIso = useSelectedDate();
   const anchor = useMemo(() => moment(view.anchor, "YYYY-MM-DD"), [view.anchor]);
   const mode: ViewMode = view.mode;
   const setAnchor = (next: Moment | ((current: Moment) => Moment)): void =>
@@ -533,6 +534,8 @@ const Calendar: React.FC<CalendarProps> = ({
         isOutside={!date.isSame(anchor, "month")}
         isFaded={pastTimeTransparent && date.isBefore(today, "day")}
         isFlash={flashIso === iso}
+        // A selected day that only shows as a neighbour month's filler is not marked
+        isSelected={iso === selectedIso && date.isSame(anchor, "month")}
         isActiveNote={activeNote.type === NoteType.DAILY && activeNote.iso === iso}
         isRoving={iso === rovingIso}
         hasNote={hasNote}

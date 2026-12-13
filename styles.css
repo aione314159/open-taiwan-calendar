@@ -3138,10 +3138,33 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 }
 
 /* ---------- the periodic note open in the editor: a bar along the top of its
-   day (or under its header part), which reads alongside today's blue frame,
-   the day-off frame and the entry wash */
+   day (or under its header part), which reads alongside the selected day's
+   tint, the day-off frame and the entry wash */
 .otc-day.is-active-note {
   box-shadow: inset 0 3px 0 var(--interactive-accent);
+}
+
+/* ---------- the day the day panel is about: a light tint with the cell's own
+   rounded corners. Drawn on a pseudo-element behind the content rather than as
+   a background so it layers over the entry wash and survives the rules that
+   reset `background` (hover, finished entries), and uses no border or shadow,
+   which the frames, the open-note bar and the jump ring already own. */
+.otc-calendar {
+  --otc-selected-fill: color-mix(in srgb, var(--interactive-accent) 20%, transparent);
+}
+
+.otc-day.is-selected {
+  isolation: isolate;
+}
+
+.otc-day.is-selected::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--otc-selected-fill);
+  pointer-events: none;
 }
 
 .otc-title-item.is-active-note {
