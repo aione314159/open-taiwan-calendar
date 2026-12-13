@@ -33,6 +33,8 @@ export const zhTW: Partial<Record<TranslationKey, string>> = {
   "calendar.nextWeek": "下一週",
   "calendar.weekRange": "{from} – {to}",
   "calendar.weekTitle": "第 {week} 週",
+  "chip.label": "{title}，{date}",
+  "chip.more": "還有 {count} 項",
   "week.noEntries": "沒有安排",
   "week.openTasks": "{count} 項待辦",
   "week.itemLabel": "{title}，{date}",

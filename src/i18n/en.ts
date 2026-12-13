@@ -32,6 +32,8 @@ export const en = {
   "calendar.nextWeek": "Next week",
   "calendar.weekRange": "{from} – {to}",
   "calendar.weekTitle": "Week {week}",
+  "chip.label": "{title}, {date}",
+  "chip.more": "{count} more",
   "week.noEntries": "Nothing planned",
   "week.openTasks": "{count} to-dos",
   "week.itemLabel": "{title}, {date}",

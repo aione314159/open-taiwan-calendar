@@ -4137,20 +4137,142 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 .otc-calendar.is-tier-xwide .otc-body .otc-day {
   width: 100%;
   max-width: none;
-  height: 64px;
+  height: 92px;
 }
 
 .otc-calendar.is-tier-wide .otc-body .otc-side-cell,
 .otc-calendar.is-tier-xwide .otc-body .otc-side-cell {
-  height: 66px;
+  height: 94px;
 }
 
 .otc-compact.is-tier-wide .otc-body .otc-day,
 .otc-compact.is-tier-xwide .otc-body .otc-day {
-  height: 52px;
+  height: 80px;
 }
 
 .otc-compact.is-tier-wide .otc-body .otc-side-cell,
 .otc-compact.is-tier-xwide .otc-body .otc-side-cell {
-  height: 54px;
+  height: 82px;
+}
+
+/* ============================================================
+   Title chips: in the wide tiers a day cell lists its entries by name instead
+   of drawing dots. The cell becomes a small grid: the date and its label on
+   one line, the chips filling the rest. How many rows fit is measured from the
+   chip area's own height (Calendar.tsx), not written down here; the row height
+   and gap below are what that measurement divides by.
+   ============================================================ */
+.otc-calendar {
+  --otc-chip-h: 16px;
+  --otc-chip-gap: 2px;
+}
+
+.otc-calendar.is-tier-wide .otc-body .otc-day,
+.otc-calendar.is-tier-xwide .otc-body .otc-day {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: 4px;
+  align-items: center;
+  align-content: start;
+  justify-items: stretch;
+  padding: 3px 4px calc(var(--otc-dot-size) + 3px);
+}
+
+.otc-calendar.is-tier-wide .otc-body .otc-day .otc-lunar,
+.otc-calendar.is-tier-xwide .otc-body .otc-day .otc-lunar {
+  text-align: left;
+  font-size: 11px;
+}
+
+.otc-chips {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--otc-chip-gap);
+  min-height: 0;
+  margin-top: 2px;
+  overflow: hidden;
+}
+
+.otc-chip,
+.otc-chip-more {
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  width: 100%;
+  height: var(--otc-chip-h);
+  padding: 0 4px;
+  border: none;
+  box-shadow: none;
+  border-radius: 3px;
+  /* 12%: the lightest tint that still reads as the entry's colour, and the one
+     that keeps even the muted text colour at 4.5:1 or better over any entry
+     colour, light and dark (measured with Obsidian's default theme colours) */
+  background: color-mix(in srgb, var(--otc-event-color) 12%, transparent);
+  color: var(--text-normal);
+  font-size: 11px;
+  line-height: 1;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* A ring rather than a deeper tint: a deeper one costs the text its contrast */
+.otc-chip:hover {
+  box-shadow: inset 0 0 0 1px var(--otc-event-color);
+}
+
+/* The mark keeps the dot / bar split of the narrow tier: a reminder is a round
+   dot, a plain activity a short bar */
+.otc-chip-mark {
+  flex: 0 0 auto;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--otc-event-color);
+}
+
+.otc-chip.is-event .otc-chip-mark {
+  width: 3px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.otc-chip-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* Finished entries are struck through and quieter; the days an entry carries
+   on into use the muted text colour rather than opacity, which would take the
+   title below the contrast the normal one has */
+.otc-chip.is-done .otc-chip-title {
+  text-decoration: line-through;
+}
+
+.otc-chip.is-done,
+.otc-chip.is-continued {
+  color: var(--text-muted);
+}
+
+.otc-chip-more {
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.otc-chip-more:hover {
+  background: var(--nav-item-background-hover);
+  color: var(--text-normal);
+}
+
+.otc-chip:focus-visible,
+.otc-chip-more:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--text-accent) 70%, var(--text-normal) 30%);
+  outline-offset: 1px;
 }
