@@ -20,6 +20,7 @@ import { toolbarPlacement } from "src/state/settings";
 import type { ToolbarSetting } from "src/state/settings";
 import type { RocHolidayEntry } from "src/holiday/types";
 import { readPath } from "src/util/object";
+import { normalizeUpcomingLimit, normalizeUpcomingRange } from "src/event/upcoming";
 import { noteConfigMap, noteTypeLabel } from "src/enum/noteConfig";
 import { t } from "src/i18n";
 import type { TranslationKey } from "src/i18n";
@@ -309,6 +310,16 @@ export default class MainSettingTable extends PluginSettingTab {
         break;
       case "appearance.upcoming":
         this.plugin.writeOptions(() => ({ appearance: { upcoming: value as boolean } }));
+        break;
+      case "appearance.upcomingRange":
+        this.plugin.writeOptions(() => ({
+          appearance: { upcomingRange: normalizeUpcomingRange(value) },
+        }));
+        break;
+      case "appearance.upcomingLimit":
+        this.plugin.writeOptions(() => ({
+          appearance: { upcomingLimit: normalizeUpcomingLimit(Number(value)) },
+        }));
         break;
       case "appearance.inlineReminders":
         this.plugin.writeOptions(() => ({
@@ -647,6 +658,24 @@ export default class MainSettingTable extends PluginSettingTab {
           name: t("settings.upcomingName"),
           desc: t("settings.upcomingDesc"),
           control: { type: "toggle", key: "appearance.upcoming" },
+        },
+        {
+          name: t("settings.upcomingRangeName"),
+          desc: t("settings.upcomingRangeDesc"),
+          control: {
+            type: "dropdown",
+            key: "appearance.upcomingRange",
+            options: {
+              "7d": t("settings.upcomingRange7d"),
+              "30d": t("settings.upcomingRange30d"),
+              year: t("settings.upcomingRangeYear"),
+            },
+          },
+        },
+        {
+          name: t("settings.upcomingLimitName"),
+          desc: t("settings.upcomingLimitDesc"),
+          control: { type: "number", key: "appearance.upcomingLimit", min: 0 },
         },
         {
           name: t("settings.inlineRemindersName"),
