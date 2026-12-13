@@ -110,6 +110,17 @@ export interface AppearanceSetting {
    * format tokens come out the same either way.
    */
   weekStart: "monday" | "sunday";
+  /**
+   * How many weeks the month grid draws: always six, so the height never
+   * changes, or only the weeks the month touches (four to six).
+   */
+  gridRows: "fixed" | "auto";
+  /**
+   * Whether the dates of the neighbouring months that fill the first and last
+   * rows are shown. Off leaves those cells blank (same size, so the grid stays
+   * aligned), inert and out of the keyboard's way.
+   */
+  showOutsideDays: boolean;
   /** Whether a day's note dot shows if its to-dos are all done. */
   taskProgress: boolean;
   /** Whether opening another month's daily note pages the calendar to it. */
@@ -299,6 +310,8 @@ export const defaultSetting: PluginSetting = {
     },
     weekColumn: "auto",
     weekStart: "monday",
+    gridRows: "fixed",
+    showOutsideDays: true,
     taskProgress: true,
     followActiveNote: true,
     dayPanel: true,

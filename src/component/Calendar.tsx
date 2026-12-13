@@ -32,7 +32,7 @@ import { useNotes } from "../state/notes";
 import type { NoteIndex } from "../state/notes";
 import { DotSize, LayoutMode, useSetting } from "../state/settings";
 import { pageTurn } from "../util/pageTurn";
-import { gridStartIso, mondayColumn } from "../util/weekGrid";
+import { gridRowCount, gridStartIso, mondayColumn } from "../util/weekGrid";
 import type { PageTurn } from "../util/pageTurn";
 import { uiStyleClasses } from "../util/uiStyle";
 import { NoteType } from "../enum";
@@ -66,8 +66,6 @@ const FLASH_MS = 2000;
  */
 moment.locale(getLocale() === "zh-TW" ? "zh-tw" : "en", { week: { dow: 1 } });
 
-/** A month grid always draws six whole weeks, so the height never jumps. */
-const WEEKS_IN_GRID = 6;
 const DAYS_IN_WEEK = 7;
 const MONTHS_IN_YEAR = 12;
 const QUARTERS_IN_YEAR = 4;
@@ -200,6 +198,8 @@ const Calendar: React.FC<CalendarProps> = ({
   // 0 = Sunday, 1 = Monday, as moment's day() counts
   const firstDow = useSetting((state) => state.appearance.weekStart) === "sunday" ? 0 : 1;
   const lastDow = (firstDow + 6) % DAYS_IN_WEEK;
+  const fixedRows = useSetting((state) => state.appearance.gridRows) !== "auto";
+  const showOutsideDays = useSetting((state) => state.appearance.showOutsideDays) !== false;
   // A column of numbers that cannot be clicked is only noise, so "auto" shows
   // it only while weekly notes are on
   const showWeekColumn =
@@ -478,22 +478,31 @@ const Calendar: React.FC<CalendarProps> = ({
     return [...names.slice(firstDow), ...names.slice(0, firstDow)];
   }, [firstDow]);
 
-  /** Six weeks of days, starting from the first-column day on or before the 1st. */
+  /**
+   * Whole weeks of days, starting from the first-column day on or before the
+   * 1st: six of them, or only as many as the month touches.
+   */
+  const monthFirstIso = anchor.format("YYYY-MM-01");
+  const gridRows = gridRowCount(monthFirstIso, firstDow, fixedRows);
   const gridDays = useMemo(() => {
-    const first = moment(gridStartIso(anchor.format("YYYY-MM-01"), firstDow), "YYYY-MM-DD");
-    return Array.from({ length: WEEKS_IN_GRID * DAYS_IN_WEEK }, (_, offset) =>
+    const first = moment(gridStartIso(monthFirstIso, firstDow), "YYYY-MM-DD");
+    return Array.from({ length: gridRows * DAYS_IN_WEEK }, (_, offset) =>
       first.clone().add(offset, "day")
     );
-  }, [anchor, firstDow]);
+  }, [monthFirstIso, firstDow, gridRows]);
 
   // The day holding the grid's tab stop: the last day moved to, if it is on
   // screen; otherwise today, if on screen; otherwise the 1st of the month
   const gridIsos = gridDays.map((d) => d.format("YYYY-MM-DD"));
   const todayIsoForGrid = today.format("YYYY-MM-DD");
+  // With the neighbouring months' dates hidden their cells are blank, so none
+  // of them can hold the tab stop
+  const shownMonth = anchor.format("YYYY-MM");
+  const stopIsos = showOutsideDays ? gridIsos : gridIsos.filter((iso) => iso.startsWith(shownMonth));
   const rovingIso =
-    focusIso && gridIsos.includes(focusIso)
+    focusIso && stopIsos.includes(focusIso)
       ? focusIso
-      : gridIsos.includes(todayIsoForGrid) && today.isSame(anchor, "month")
+      : stopIsos.includes(todayIsoForGrid) && today.isSame(anchor, "month")
         ? todayIsoForGrid
         : anchor.clone().startOf("month").format("YYYY-MM-DD");
   const rovingMonth = (focusIso ?? todayIsoForGrid).slice(0, 7);
@@ -553,6 +562,10 @@ const Calendar: React.FC<CalendarProps> = ({
 
   const renderDay = (date: Moment) => {
     const iso = date.format("YYYY-MM-DD");
+    // A blank cell keeps its size, so the grid stays aligned, and nothing else
+    if (!showOutsideDays && !date.isSame(anchor, "month")) {
+      return <div key={iso} className="otc-day is-blank" aria-hidden="true" />;
+    }
     const hasNote = !!noteExists(date, NoteType.DAILY, notes[NoteType.DAILY]);
     return (
       <DayCell
@@ -636,7 +649,7 @@ const Calendar: React.FC<CalendarProps> = ({
   /** One entry per row of the grid, so the numbers line up with the weeks beside them. */
   const weekColumn = useMemo(
     () =>
-      Array.from({ length: WEEKS_IN_GRID }, (_, row) => {
+      Array.from({ length: gridRows }, (_, row) => {
         // The row's Monday: the week a row is numbered (and its note named)
         // after, whichever day the row starts on
         const day = gridDays[row * DAYS_IN_WEEK + mondayColumn(firstDow)];
@@ -658,7 +671,7 @@ const Calendar: React.FC<CalendarProps> = ({
           </div>
         );
       }),
-    [gridDays, notes, cellHandlers, firstDow]
+    [gridDays, gridRows, notes, cellHandlers, firstDow]
   );
 
   const quarterColumn = useMemo(

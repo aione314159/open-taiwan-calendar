@@ -282,6 +282,16 @@ export default class MainSettingTable extends PluginSettingTab {
           appearance: { weekStart: value === "sunday" ? "sunday" : "monday" },
         }));
         break;
+      case "appearance.gridRows":
+        this.plugin.writeOptions(() => ({
+          appearance: { gridRows: value === "auto" ? "auto" : "fixed" },
+        }));
+        break;
+      case "appearance.showOutsideDays":
+        this.plugin.writeOptions(() => ({
+          appearance: { showOutsideDays: value !== false },
+        }));
+        break;
       case "appearance.taskProgress":
         this.plugin.writeOptions(() => ({ appearance: { taskProgress: value as boolean } }));
         break;
@@ -581,6 +591,23 @@ export default class MainSettingTable extends PluginSettingTab {
               sunday: t("settings.weekStartSunday"),
             },
           },
+        },
+        {
+          name: t("settings.gridRowsName"),
+          desc: t("settings.gridRowsDesc"),
+          control: {
+            type: "dropdown",
+            key: "appearance.gridRows",
+            options: {
+              fixed: t("settings.gridRowsFixed"),
+              auto: t("settings.gridRowsAuto"),
+            },
+          },
+        },
+        {
+          name: t("settings.showOutsideDaysName"),
+          desc: t("settings.showOutsideDaysDesc"),
+          control: { type: "toggle", key: "appearance.showOutsideDays" },
         },
         {
           name: t("settings.taskProgressName"),
