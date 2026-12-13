@@ -12,6 +12,7 @@ import { buildOffsetPicker } from "./offsetPicker";
 import type { OffsetPicker } from "./offsetPicker";
 import { markSettingRowShapes } from "./settingRowShape";
 import { moment } from "../util/moment";
+import { styleModal } from "../util/uiStyle";
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -177,6 +178,7 @@ export class QuickAddEventModal extends Modal {
   }
 
   onOpen(): void {
+    styleModal(this);
     this.setTitle(
       this.preset.existing ? t("quickAdd.editTitle") : t("quickAdd.title")
     );

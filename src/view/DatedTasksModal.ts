@@ -6,6 +6,7 @@ import { findDatedTasks } from "../note/datedTasks";
 import type { DatedTask } from "../note/datedTasks";
 import { settingsStore } from "../state/settings";
 import { createConfirmationDialog } from "./ConfirmModal";
+import { styleModal } from "../util/uiStyle";
 
 /**
  * "To-dos with a date and no reminder": the results of one scan, each row
@@ -21,6 +22,7 @@ export class DatedTasksModal extends Modal {
   }
 
   onOpen(): void {
+    styleModal(this);
     this.setTitle(t("datedTasks.title"));
     this.modalEl.addClass("otc-event-list-modal");
     this.statusEl = this.contentEl.createDiv({ cls: "otc-carry-over-source" });

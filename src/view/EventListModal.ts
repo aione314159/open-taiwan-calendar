@@ -18,6 +18,7 @@ import type { CalendarEvent } from "../event/types";
 import { t } from "../i18n";
 import type { TranslationKey } from "../i18n";
 import { moment } from "../util/moment";
+import { styleModal } from "../util/uiStyle";
 
 /** "all" is reminders and events in one list; "inline" is the `(@…)` lines. */
 type TabKey = "all" | "inline";
@@ -486,6 +487,7 @@ export class EventListModal extends Modal {
   }
 
   onOpen(): void {
+    styleModal(this);
     this.setTitle(t("eventList.title"));
     this.modalEl.addClass("otc-event-list-modal");
     this.body = new EventListBody(

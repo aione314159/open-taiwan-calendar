@@ -7,6 +7,7 @@ import {
 import type { DailySetupPlan, SetupStep } from "../note/dailySetup";
 import { t } from "../i18n";
 import { closePluginSettings } from "../util/pluginSettings";
+import { styleModal } from "../util/uiStyle";
 
 /**
  * The preview modal for "Set up daily notes".
@@ -31,6 +32,7 @@ export class DailySetupModal extends Modal {
   }
 
   onOpen(): void {
+    styleModal(this);
     const { contentEl, plan } = this;
     contentEl.addClass("otc-daily-setup");
 

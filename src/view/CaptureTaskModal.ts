@@ -3,6 +3,7 @@ import { t } from "../i18n";
 import { captureTask, sectionsForDate } from "../note/captureTask";
 import { patchSettings, settingsStore } from "../state/settings";
 import { moment } from "../util/moment";
+import { styleModal } from "../util/uiStyle";
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -26,6 +27,7 @@ export class CaptureTaskModal extends Modal {
   }
 
   onOpen(): void {
+    styleModal(this);
     this.setTitle(t("capture.title"));
     this.modalEl.addClass("otc-quick-add-modal");
 
