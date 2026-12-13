@@ -33,7 +33,6 @@ export const en = {
   "calendar.nextMonth": "Next month",
   "calendar.nextYear": "Next year",
   "calendar.weekColumnHeader": "Wk",
-  "calendar.badgeToday": "Now",
   "calendar.badgeHoliday": "Off",
   "calendar.badgeWorkday": "Work",
   /** moment format string for the year shown in the calendar header */
@@ -556,7 +555,7 @@ export const en = {
   "legend.inline": "An inline (@…) reminder from the Reminder plugin",
   "legend.more": "More entries than fit",
   "legend.hasEvent": "Frame: the day has an entry",
-  "legend.today": "Frame: today",
+  "legend.today": "Filled circle: today",
   "legend.holiday": "Badge: day off",
   "legend.workday": "Badge: make-up workday",
   "settings.toolbarLegend": "Toolbar: legend button",
