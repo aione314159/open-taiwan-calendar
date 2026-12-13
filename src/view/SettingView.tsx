@@ -277,6 +277,11 @@ export default class MainSettingTable extends PluginSettingTab {
           },
         }));
         break;
+      case "appearance.weekStart":
+        this.plugin.writeOptions(() => ({
+          appearance: { weekStart: value === "sunday" ? "sunday" : "monday" },
+        }));
+        break;
       case "appearance.taskProgress":
         this.plugin.writeOptions(() => ({ appearance: { taskProgress: value as boolean } }));
         break;
@@ -562,6 +567,18 @@ export default class MainSettingTable extends PluginSettingTab {
               auto: t("settings.weekColumnAuto"),
               show: t("settings.weekColumnShow"),
               hide: t("settings.weekColumnHide"),
+            },
+          },
+        },
+        {
+          name: t("settings.weekStartName"),
+          desc: t("settings.weekStartDesc"),
+          control: {
+            type: "dropdown",
+            key: "appearance.weekStart",
+            options: {
+              monday: t("settings.weekStartMonday"),
+              sunday: t("settings.weekStartSunday"),
             },
           },
         },

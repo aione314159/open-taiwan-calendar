@@ -32,6 +32,7 @@ import { useNotes } from "../state/notes";
 import type { NoteIndex } from "../state/notes";
 import { DotSize, LayoutMode, useSetting } from "../state/settings";
 import { pageTurn } from "../util/pageTurn";
+import { gridStartIso, mondayColumn } from "../util/weekGrid";
 import type { PageTurn } from "../util/pageTurn";
 import { uiStyleClasses } from "../util/uiStyle";
 import { NoteType } from "../enum";
@@ -57,6 +58,11 @@ const FLASH_MS = 2000;
  * English vault with Chinese weekday names inside daily note filenames built
  * from a `dddd` token. Monday as the first day of the week is a deliberate
  * product decision, not a locale default.
+ *
+ * It stays Monday whatever the "week starts on" setting says: that setting
+ * lays out the month grid only (see `firstDow` below). Changing the shared
+ * instance for it would also change week numbers and weekly note names
+ * everywhere else Obsidian uses moment.
  */
 moment.locale(getLocale() === "zh-TW" ? "zh-tw" : "en", { week: { dow: 1 } });
 
@@ -191,6 +197,9 @@ const Calendar: React.FC<CalendarProps> = ({
   const toolbar = useSetting((state) => state.appearance.toolbar);
   const anyToolbarButton = Object.values(toolbar).some(Boolean);
   const weekColumnSetting = useSetting((state) => state.appearance.weekColumn);
+  // 0 = Sunday, 1 = Monday, as moment's day() counts
+  const firstDow = useSetting((state) => state.appearance.weekStart) === "sunday" ? 0 : 1;
+  const lastDow = (firstDow + 6) % DAYS_IN_WEEK;
   // A column of numbers that cannot be clicked is only noise, so "auto" shows
   // it only while weekly notes are on
   const showWeekColumn =
@@ -463,15 +472,19 @@ const Calendar: React.FC<CalendarProps> = ({
     ]
   );
 
-  const weekdayNames = useMemo(() => moment.weekdaysMin(true), []);
+  /** The weekday row, from the first column. `weekdaysMin()` starts on Sunday. */
+  const weekdayNames = useMemo(() => {
+    const names = moment.weekdaysMin();
+    return [...names.slice(firstDow), ...names.slice(0, firstDow)];
+  }, [firstDow]);
 
-  /** Six weeks of days, starting from the Monday on or before the 1st. */
+  /** Six weeks of days, starting from the first-column day on or before the 1st. */
   const gridDays = useMemo(() => {
-    const first = anchor.clone().startOf("month").startOf("week");
+    const first = moment(gridStartIso(anchor.format("YYYY-MM-01"), firstDow), "YYYY-MM-DD");
     return Array.from({ length: WEEKS_IN_GRID * DAYS_IN_WEEK }, (_, offset) =>
       first.clone().add(offset, "day")
     );
-  }, [anchor]);
+  }, [anchor, firstDow]);
 
   // The day holding the grid's tab stop: the last day moved to, if it is on
   // screen; otherwise today, if on screen; otherwise the 1st of the month
@@ -558,6 +571,8 @@ const Calendar: React.FC<CalendarProps> = ({
         disabled={dayDisabled}
         disabledHint={dailyDisabledHint}
         hoverPreview={hoverPreview}
+        firstDow={firstDow}
+        lastDow={lastDow}
         doubleClickOpens={selectOnClick}
         events={eventsByDay.get(iso) ?? NO_ITEMS}
         inline={inlineByDay.get(iso) ?? NO_ITEMS}
@@ -622,7 +637,9 @@ const Calendar: React.FC<CalendarProps> = ({
   const weekColumn = useMemo(
     () =>
       Array.from({ length: WEEKS_IN_GRID }, (_, row) => {
-        const day = gridDays[row * DAYS_IN_WEEK];
+        // The row's Monday: the week a row is numbered (and its note named)
+        // after, whichever day the row starts on
+        const day = gridDays[row * DAYS_IN_WEEK + mondayColumn(firstDow)];
         const { disabled, ...handlers } = cellHandlers(day, NoteType.WEEKLY);
         return (
           <div
@@ -641,7 +658,7 @@ const Calendar: React.FC<CalendarProps> = ({
           </div>
         );
       }),
-    [gridDays, notes, cellHandlers]
+    [gridDays, notes, cellHandlers, firstDow]
   );
 
   const quarterColumn = useMemo(

@@ -103,6 +103,13 @@ export interface AppearanceSetting {
    * Periodic Notes has weekly notes on (auto).
    */
   weekColumn: "show" | "hide" | "auto";
+  /**
+   * The first column of the month grid. Monday is the long-standing layout and
+   * stays the default; Sunday only changes how the grid is laid out. It never
+   * touches the shared moment locale, so note names built from week-related
+   * format tokens come out the same either way.
+   */
+  weekStart: "monday" | "sunday";
   /** Whether a day's note dot shows if its to-dos are all done. */
   taskProgress: boolean;
   /** Whether opening another month's daily note pages the calendar to it. */
@@ -291,6 +298,7 @@ export const defaultSetting: PluginSetting = {
       theme: true,
     },
     weekColumn: "auto",
+    weekStart: "monday",
     taskProgress: true,
     followActiveNote: true,
     dayPanel: true,
