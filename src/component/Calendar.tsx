@@ -179,8 +179,8 @@ export interface CalendarProps {
   ) => void;
   isNoteTypeEnabled: (type: NoteType) => boolean;
   onOpenSettings: () => void;
-  /** Opens an entry for editing: what clicking it in the day panel does. */
-  onEditEvent: (event: CalendarEvent) => void;
+  /** Shows an entry's info card beside the clicked chip or row. */
+  onOpenEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
   /** Opens the quick-add dialog with the clicked day already filled in. */
   onAddEvent: (date: Moment) => void;
   /** Alt-click on a day: create its note without opening it. */
@@ -205,7 +205,7 @@ const Calendar: React.FC<CalendarProps> = ({
   onHoverPreview,
   isNoteTypeEnabled,
   onOpenSettings,
-  onEditEvent,
+  onOpenEvent,
   onAddEvent,
   onCreateQuietly,
   onShowEventList,
@@ -686,7 +686,7 @@ const Calendar: React.FC<CalendarProps> = ({
       return handlers;
     },
     dayKey,
-    openEvent: onEditEvent,
+    openEvent: onOpenEvent,
     selectDay: (iso) => selectDate(iso),
     contextMenu: (event, date, disabled) => {
       event.preventDefault();
@@ -1223,7 +1223,7 @@ const Calendar: React.FC<CalendarProps> = ({
               return handlers;
             }}
             rowKey={weekKey}
-            onEditEvent={onEditEvent}
+            onOpenEvent={onOpenEvent}
             labelPrefix={labelPrefix}
           />
         ) : mode === "month" ? (

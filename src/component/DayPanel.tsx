@@ -27,7 +27,8 @@ const MAX_TASKS = 10;
 const OPEN_TASK = /^\s*[-*+] \[ \] (.*)$/;
 
 export interface DayPanelActions {
-  onEdit: (event: CalendarEvent) => void;
+  /** A row was clicked: show the entry's info card beside it. */
+  onOpenEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
   onOpenLine: (file: TFile, line: number) => void;
   onCreateNote: (day: string) => void;
   onOpenNote: (day: string) => void;
@@ -114,7 +115,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
                 key={event.id}
                 type="button"
                 className="otc-upcoming-row"
-                onClick={() => actions.onEdit(event)}
+                onClick={(click) => actions.onOpenEvent(event, click.currentTarget)}
               >
                 <span
                   className={classNames("otc-upcoming-dot", { "is-event": event.reminder === null })}

@@ -6,6 +6,7 @@ import { readNotes } from "../state/notes";
 import { openEditEvent, openEventList, openQuickAddEvent } from "../event/commands";
 import { eventsOnDate, readEvents } from "../event/store";
 import Upcoming from "./Upcoming";
+import { openEventPopover } from "./EventPopover";
 import { toggleListPanel } from "../state/view";
 import DayPanel from "./DayPanel";
 import { moment } from "src/util/moment";
@@ -38,7 +39,7 @@ export const mountDayPanelRoot = (app: App, container: Element): Root => {
   const root = createRoot(container);
   root.render(
     <DayPanel
-      onEdit={(event) => openEditEvent(app, event)}
+      onOpenEvent={(event, anchor) => openEventPopover(app, event, anchor)}
       onOpenLine={(file, line) =>
         void app.workspace.getLeaf(false).openFile(file, { eState: { line } })
       }
@@ -60,7 +61,7 @@ export const mountUpcomingRoot = (app: App, container: Element): Root => {
   const root = createRoot(container);
   root.render(
     <Upcoming
-      onEdit={(event) => openEditEvent(app, event)}
+      onOpenEvent={(event, anchor) => openEventPopover(app, event, anchor)}
       // The same action as the toolbar's list button
       onShowAll={() => toggleListPanel()}
       onSaveSettings={() => app.workspace.trigger("open-taiwan-calendar:save-settings")}
@@ -127,7 +128,7 @@ export const mountCalendarRoot = (
       // openPluginSettings only wants app.setting and a constant id, so there is
       // no reason to thread a whole plugin instance down for one button
       onOpenSettings={() => openPluginSettings(app)}
-      onEditEvent={(event) => openEditEvent(app, event)}
+      onOpenEvent={(event, anchor) => openEventPopover(app, event, anchor)}
       onAddEvent={(date: Moment) =>
         openQuickAddEvent(app, { date: date.format("YYYY-MM-DD") })
       }

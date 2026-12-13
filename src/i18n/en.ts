@@ -665,6 +665,7 @@ export const en = {
   "eventList.moreActions": "More actions",
   "eventList.close": "Close the list",
   "eventList.tabAll": "Reminders and events",
+  "popover.days": "{count} days",
 } as const;
 
 export type TranslationKey = keyof typeof en;
