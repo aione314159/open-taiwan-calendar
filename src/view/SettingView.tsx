@@ -304,6 +304,11 @@ export default class MainSettingTable extends PluginSettingTab {
           createConfirm: value === "pastOnly" || value === "never" ? value : "always",
         }));
         break;
+      case "dayClickAction":
+        this.plugin.writeOptions(() => ({
+          dayClickAction: value === "select" ? "select" : "open",
+        }));
+        break;
       case "ribbonAction":
         this.plugin.writeOptions(() => ({
           ribbonAction:
@@ -973,6 +978,18 @@ export default class MainSettingTable extends PluginSettingTab {
               always: t("settings.createConfirmAlways"),
               pastOnly: t("settings.createConfirmPast"),
               never: t("settings.createConfirmNever"),
+            },
+          },
+        },
+        {
+          name: t("settings.dayClickName"),
+          desc: t("settings.dayClickDesc"),
+          control: {
+            type: "dropdown",
+            key: "dayClickAction",
+            options: {
+              open: t("settings.dayClickOpen"),
+              select: t("settings.dayClickSelect"),
             },
           },
         },

@@ -243,6 +243,14 @@ export type PluginSetting = Record<NoteType, NoteConfig> & {
    */
   createConfirm: "always" | "pastOnly" | "never";
   /**
+   * What a click on a day cell does: open (or create) that day's note, the way
+   * it always has, or only select the day for the day panel and leave opening
+   * to a double-click, Enter or the panel's button. Ctrl/Cmd-click (split) and
+   * Alt-click (quiet create) work in both modes. Week, month and quarter cells
+   * ignore it.
+   */
+  dayClickAction: "open" | "select";
+  /**
    * Calendars the Directorate-General of Personnel Administration has announced
    * but this plugin does not bundle yet, keyed by year. They take precedence
    * over the built-in table.
@@ -326,6 +334,7 @@ export const defaultSetting: PluginSetting = {
   ignoredDuplicates: [],
   ribbonAction: "floating",
   createConfirm: "always",
+  dayClickAction: "open",
   holidayOverrides: {},
 };
 

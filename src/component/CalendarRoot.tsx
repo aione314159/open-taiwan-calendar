@@ -42,6 +42,9 @@ export const mountDayPanelRoot = (app: App, container: Element): Root => {
       onCreateNote={(day) =>
         void openOrCreateNote(moment(day, "YYYY-MM-DD"), NoteType.DAILY, readNotes(NoteType.DAILY), app)
       }
+      onOpenNote={(day) =>
+        void openOrCreateNote(moment(day, "YYYY-MM-DD"), NoteType.DAILY, readNotes(NoteType.DAILY), app)
+      }
       readFile={(file) => app.vault.cachedRead(file)}
       onSaveSettings={() => app.workspace.trigger("open-taiwan-calendar:save-settings")}
     />
