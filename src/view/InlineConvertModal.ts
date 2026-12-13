@@ -3,6 +3,7 @@ import { convertInlineDirectly } from "../event/inlineConvert";
 import type { InlineReminder } from "../event/inlineReminders";
 import { t } from "../i18n";
 import { createConfirmationDialog } from "./ConfirmModal";
+import { styleModal } from "../util/uiStyle";
 
 /** Every upcoming inline reminder, selectable, converted in one go after a count check. */
 export class InlineConvertModal extends Modal {
@@ -15,6 +16,7 @@ export class InlineConvertModal extends Modal {
   }
 
   onOpen(): void {
+    styleModal(this);
     this.setTitle(t("inline.batchTitle"));
     this.modalEl.addClass("otc-carry-over-modal");
     const list = this.contentEl.createDiv({ cls: "otc-carry-over-list" });

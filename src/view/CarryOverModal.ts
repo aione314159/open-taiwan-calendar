@@ -2,6 +2,7 @@ import { App, Modal, Setting, TFile } from "obsidian";
 import { t } from "../i18n";
 import { carryOver } from "../note/carryOver";
 import type { OpenTask } from "../note/carryOver";
+import { styleModal } from "../util/uiStyle";
 
 /**
  * Preview of the open to-dos about to be carried into today, grouped the way
@@ -20,6 +21,7 @@ export class CarryOverModal extends Modal {
   }
 
   onOpen(): void {
+    styleModal(this);
     this.setTitle(t("carryOver.title"));
     this.modalEl.addClass("otc-carry-over-modal");
     this.contentEl.createDiv({

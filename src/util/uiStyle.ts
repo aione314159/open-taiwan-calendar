@@ -1,3 +1,4 @@
+import type { Modal } from "obsidian";
 import { settingsStore, UiStyle } from "../state/settings";
 
 /**
@@ -52,5 +53,24 @@ export const bindUiStyle = (el: HTMLElement): (() => void) => {
   return () => {
     unwatch();
     el.classList.remove(...ALL_CLASSES);
+  };
+};
+
+/**
+ * Give a dialog the current style classes and keep them current while it is open.
+ *
+ * Call it first thing in `onOpen`. `otc-modal` is what the stylesheet scopes the
+ * dialog rules to, so nothing here (or in styles.css) reaches another plugin's
+ * dialog or Obsidian's own. Obsidian's Modal has no disposal hook of its own, so
+ * the unsubscribe is chained in front of the instance's `onClose`.
+ */
+export const styleModal = (modal: Modal): void => {
+  modal.modalEl.addClass("otc-modal");
+  const unbind = bindUiStyle(modal.modalEl);
+  const close = modal.onClose.bind(modal);
+  modal.onClose = () => {
+    unbind();
+    modal.modalEl.removeClass("otc-modal");
+    close();
   };
 };

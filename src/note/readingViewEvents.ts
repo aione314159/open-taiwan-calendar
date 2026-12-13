@@ -9,6 +9,7 @@ import { FRONTMATTER_KEY } from "../event/types";
 import type { CalendarEvent } from "../event/types";
 import { t } from "../i18n";
 import { settingsStore } from "../state/settings";
+import { uiStyleClasses } from "../util/uiStyle";
 import { moment } from "../util/moment";
 
 /**
@@ -73,7 +74,12 @@ const eventsOf = (frontmatter: unknown): CalendarEvent[] => {
 };
 
 const renderBlock = (app: App, events: CalendarEvent[], noteDate: string | null): HTMLElement => {
-  const block = createDiv({ cls: BLOCK_CLASS });
+  // Style classes are read at render time: a settings change re-syncs every
+  // leaf (see registerReadingViewEvents), which rebuilds the block. The block
+  // sits in the note's content flow, so it takes only the radius and border
+  // tokens, never a blur
+  const { uiStyle, reduceTransparency } = settingsStore.read().appearance;
+  const block = createDiv({ cls: [BLOCK_CLASS, ...uiStyleClasses(uiStyle, reduceTransparency)] });
   const heading = block.createDiv({ cls: "otc-note-events-heading" });
   heading.createSpan({ text: t("noteEvents.heading") });
   const add = heading.createEl("button", { cls: "clickable-icon otc-note-events-add" });

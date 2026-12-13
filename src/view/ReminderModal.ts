@@ -4,6 +4,7 @@ import { moment } from "../util/moment";
 import { shortDate } from "../event/dateMath";
 import type { CalendarEvent } from "../event/types";
 import { t } from "../i18n";
+import { styleModal } from "../util/uiStyle";
 
 /** One event that has come due, with how far off it still is. */
 export interface DueReminder {
@@ -154,6 +155,7 @@ export class ReminderModal extends Modal {
   }
 
   onOpen(): void {
+    styleModal(this);
     this.setTitle(t("reminder.modalTitle"));
     this.modalEl.addClass("otc-reminder-modal");
 
@@ -221,6 +223,7 @@ export class MissedReminderModal extends Modal {
   }
 
   onOpen(): void {
+    styleModal(this);
     this.setTitle(t("reminder.missedTitle"));
     this.modalEl.addClass("otc-reminder-modal");
 

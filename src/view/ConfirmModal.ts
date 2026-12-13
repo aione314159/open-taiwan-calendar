@@ -1,5 +1,6 @@
 import { App, Modal, Setting } from "obsidian";
 import { t } from "../i18n";
+import { styleModal } from "../util/uiStyle";
 
 interface ConfirmationDialogParams {
   /** Label on the confirming button. */
@@ -29,6 +30,7 @@ class ConfirmationModal extends Modal {
   }
 
   onOpen(): void {
+    styleModal(this);
     const { cta, onAccept, text, title } = this.params;
     this.setTitle(title);
     this.contentEl.createEl("p", { text });
