@@ -367,6 +367,7 @@ export const previewIcsImport = (app: App, name: string, text: string): void => 
     eventColor: eventDefaults.eventColor,
     untitled: t("import.untitled"),
     maxDays: MAX_EVENT_DAYS,
+    withTimes: true,
   });
   new ImportIcsModal(
     app,
