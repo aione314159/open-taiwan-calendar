@@ -11,6 +11,7 @@ import type { CalendarEvent } from "src/event/types";
 import type { ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import HolidayOverrideInput from "../component/HolidayOverrideInput";
+import UiStyleCards from "../component/UiStyleCards";
 // Type-only import: it produces no require at runtime, so it is not a module
 // dependency (and import-x/no-cycle lets it through for the same reason)
 import type OpenTaiwanCalendarPlugin from "src/main";
@@ -463,14 +464,23 @@ export default class MainSettingTable extends PluginSettingTab {
         {
           name: t("settings.uiStyleName"),
           desc: t("settings.uiStyleDesc"),
-          control: {
-            type: "dropdown",
-            key: "appearance.uiStyle",
-            options: {
-              [UiStyle.Classic]: t("settings.uiStyleClassic"),
-              [UiStyle.Translucent]: t("settings.uiStyleTranslucent"),
-              [UiStyle.Liquid]: t("settings.uiStyleLiquid"),
-            },
+          // Drawn by React: three cards with a live sample each, below a
+          // title row, instead of a bare dropdown of names
+          render: (setting: Setting) => {
+            const el = setting.settingEl;
+            el.empty();
+            el.addClass("otc-style-picker-item");
+            return this.renderReact(
+              el,
+              <UiStyleCards
+                title={t("settings.uiStyleName")}
+                subTitle={t("settings.uiStyleDesc")}
+                onChange={(style) => {
+                  this.setControlValue("appearance.uiStyle", style);
+                  this.plugin.saveOptions();
+                }}
+              />
+            );
           },
         },
         {

@@ -143,6 +143,9 @@ export const en = {
   "settings.uiStyleClassic": "Classic",
   "settings.uiStyleTranslucent": "Translucent",
   "settings.uiStyleLiquid": "Liquid",
+  "settings.uiStyleClassicDesc": "The flat default look.",
+  "settings.uiStyleTranslucentDesc": "Rounded frosted cards over a soft colour wash.",
+  "settings.uiStyleLiquidDesc": "Glass capsules, glossy edges and a floating depth.",
   "settings.dotSizeName": "Dot size",
   "settings.dotSizeDesc":
     "How big the dots along the bottom of a date are — the one marking a day that has a note, and one per event.",
