@@ -6,6 +6,7 @@ import { holidayStats } from "../holiday/holidayStats";
 import type { RocHolidayEntry } from "../holiday/types";
 import { t } from "../i18n";
 import { patchSettings, useSetting } from "../state/settings";
+import Collapse from "./Collapse";
 
 /**
  * Days off and long weekends for what the grid shows: the month in the month
@@ -52,8 +53,7 @@ const HolidayStats: React.FC<{
       >
         {t("holidayStats.title", { period })}
       </button>
-      {!collapsed && (
-      <>
+      <Collapse open={!collapsed}>
       <div className="otc-holiday-stats-summary">
         {t("holidayStats.summary", {
           total: stats.daysOff,
@@ -81,8 +81,7 @@ const HolidayStats: React.FC<{
           ))}
         </ul>
       )}
-      </>
-      )}
+      </Collapse>
     </div>
   );
 };

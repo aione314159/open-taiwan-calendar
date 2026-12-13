@@ -7,7 +7,9 @@ import tseslint from "typescript-eslint";
 // as the base and only extended below. main.js is the esbuild bundle: linting
 // generated third-party code says nothing about this plugin's own source.
 export default tseslint.config(
-  { ignores: ["main.js", "dist/**", "node_modules/**"] },
+  // The assertion scripts under __tests__ are run directly by Node and are not
+  // part of the plugin's TypeScript project, so the type-aware rules cannot parse them
+  { ignores: ["main.js", "dist/**", "node_modules/**", "src/**/__tests__/**"] },
   ...obsidianmd.configs.recommended,
   {
     // Obsidian's own API hands out moment objects and this plugin imports

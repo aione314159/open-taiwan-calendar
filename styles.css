@@ -118,6 +118,9 @@ body.theme-dark {
   --otc-blur-group: none;
   --otc-radius-actions: 0; /* the icon button group has no frame in classic */
   --otc-radius-mode: 0; /* the buttons inside the month / year switch */
+  --otc-motion-fast: 120ms; /* hover-sized feedback, the today pulse */
+  --otc-motion-base: 180ms; /* page turns, mode switch, fold / unfold; keep every motion at or under 200ms */
+  --otc-motion-ease: cubic-bezier(0.2, 0, 0, 1);
   --otc-card-margin: 0; /* outer gap of the day panel / upcoming list / list panel */
   --otc-card-margin-open: 4px 0 0; /* the list panel while open, which hangs 4px below the grid */
   --otc-card-tail: 0; /* extra gap under the last card */
@@ -369,6 +372,57 @@ body.theme-dark {
 }
 
 /* ============================================================
+   Motion
+   Page turns, the month / year switch, fold / unfold and the Today pulse. All
+   durations come from the --otc-motion-* tokens above (200ms at most) and the
+   animations use only opacity and transform, so the grid's six-row height and
+   everything below it never move. The page-turn classes live on the grid
+   container for the duration only (Calendar.tsx clears them by timer);
+   .is-flip is a second copy of each keyframe so a press during an animation
+   restarts it rather than waiting for it.
+   prefers-reduced-motion switches all of it off (see the media block below).
+   ============================================================ */
+@keyframes otc-slide-next { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes otc-slide-next-b { from { opacity: 0; transform: translateX(14px); } to { opacity: 1; transform: none; } }
+@keyframes otc-slide-prev { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes otc-slide-prev-b { from { opacity: 0; transform: translateX(-14px); } to { opacity: 1; transform: none; } }
+@keyframes otc-zoom { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes otc-zoom-b { from { opacity: 0; transform: scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes otc-pulse { 0% { transform: scale(1); } 40% { transform: scale(1.1); } 100% { transform: scale(1); } }
+
+.otc-grid.is-slide-next { animation: otc-slide-next var(--otc-motion-base) var(--otc-motion-ease) both; }
+.otc-grid.is-slide-next.is-flip { animation-name: otc-slide-next-b; }
+.otc-grid.is-slide-prev { animation: otc-slide-prev var(--otc-motion-base) var(--otc-motion-ease) both; }
+.otc-grid.is-slide-prev.is-flip { animation-name: otc-slide-prev-b; }
+.otc-grid.is-zoom { animation: otc-zoom var(--otc-motion-base) var(--otc-motion-ease) both; }
+.otc-grid.is-zoom.is-flip { animation-name: otc-zoom-b; }
+
+.otc-day.is-flash {
+  animation: otc-pulse var(--otc-motion-base) var(--otc-motion-ease);
+}
+
+/* Fold / unfold: the section body stays mounted and its row track eases between
+   1fr and 0fr, which animates to the content's own height without measuring
+   it. Closed content is visibility:hidden once the height has finished closing
+   (so it is out of the tab order), and visible again at the start of opening. */
+.otc-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--otc-motion-base) var(--otc-motion-ease);
+}
+
+.otc-collapse.is-collapsed {
+  grid-template-rows: 0fr;
+  visibility: hidden;
+  transition: grid-template-rows var(--otc-motion-base) var(--otc-motion-ease), visibility 0s linear var(--otc-motion-base);
+}
+
+.otc-collapse-inner {
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ============================================================
    Reduced transparency, increased contrast, reduced motion.
    The two glass styles fall back to solid fills -- same radii, same layout,
    no blur, no see-through fill, borders in the solid theme colour, no aura --
@@ -472,6 +526,12 @@ body.theme-dark {
     transition-duration: 0s !important;
     animation-duration: 0s !important;
     animation-delay: 0s !important;
+  }
+
+  /* No page-turn or pulse at all, not just an instant one */
+  .otc-ui .otc-grid,
+  .otc-ui .otc-day.is-flash {
+    animation-name: none !important;
   }
 }
 

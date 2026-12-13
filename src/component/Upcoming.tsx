@@ -8,6 +8,7 @@ import { t } from "../i18n";
 import { useEventSections } from "../note/sections";
 import { patchSettings, useSetting } from "../state/settings";
 import { useToday } from "./Calendar";
+import Collapse from "./Collapse";
 import { useCalendarView } from "../state/view";
 import { moment } from "../util/moment";
 
@@ -153,8 +154,7 @@ const Upcoming: React.FC<{
       <button type="button" className="otc-upcoming-head" aria-expanded={!collapsed} onClick={toggle}>
         {t(isThisYear ? "upcoming.title" : "upcoming.titleYear", { year })}
       </button>
-      {!collapsed && (
-        <>
+      <Collapse open={!collapsed}>
           {aheadGroups.length === 0 ? (
             <div className="otc-upcoming-empty">{t(isThisYear ? "upcoming.empty" : "upcoming.emptyYear", { year })}</div>
           ) : (
@@ -173,8 +173,7 @@ const Upcoming: React.FC<{
               {showPast && pastGroups.map((group) => renderGroup(group, true))}
             </>
           )}
-        </>
-      )}
+      </Collapse>
     </div>
   );
 };
