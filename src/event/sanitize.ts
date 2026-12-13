@@ -55,6 +55,13 @@ const TITLE_STRIP_PATTERN = /[\u0000-\u001f\u007f]|%%|\{\{|\}\}|<%|%>/g;
 export const sanitizeTitle = (raw: string): string =>
   raw.replace(TITLE_STRIP_PATTERN, " ").replace(/\s+/g, " ").trim();
 
+/** The longest external UID kept; longer ones are cut. */
+const UID_MAX_LENGTH = 255;
+
+/** A calendar-file UID as stored: the same cleaning as a title, so both sides of a match agree. */
+export const sanitizeUid = (raw: string): string =>
+  sanitizeTitle(raw).slice(0, UID_MAX_LENGTH);
+
 const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
@@ -321,6 +328,7 @@ const sanitizeEventDetailed = (
 
   const category =
     typeof raw.category === "string" ? sanitizeTitle(raw.category).slice(0, 64) : "";
+  const uid = typeof raw.uid === "string" ? sanitizeUid(raw.uid) : "";
   const { ignored: timeIgnored, ...times } = readTimes(raw, start, end);
   const { ignored: repeatIgnored, repeat, doneDates } = readRepeat(raw, start);
   return {
@@ -332,6 +340,7 @@ const sanitizeEventDetailed = (
       ...times,
       color: cleanColor,
       ...(category ? { category } : {}),
+      ...(uid ? { uid } : {}),
       reminder: readReminder(raw),
       createdAt:
         typeof createdAt === "string" ? createdAt : new Date().toISOString(),
@@ -379,6 +388,7 @@ export const toFrontmatterEntry = (
   ...(event.endTime ? { endTime: event.endTime } : {}),
   color: event.color,
   ...(event.category ? { category: event.category } : {}),
+  ...(event.uid ? { uid: event.uid } : {}),
   ...(event.reminder
     ? {
         remindDaysBefore: event.reminder.offsets,

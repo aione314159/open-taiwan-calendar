@@ -73,6 +73,12 @@ export interface CalendarEvent {
    * that no longer exists is ignored and `color` is used.
    */
   category?: string;
+  /**
+   * The UID the entry carried when it was imported from a calendar file. Only
+   * imported entries have one; an entry made here is identified by its `id`.
+   * Imports match on it so importing the same file twice adds nothing.
+   */
+  uid?: string;
   /** `null` for an activity with no reminder attached. */
   reminder: ReminderRule | null;
   /** ISO 8601, for ordering entries created on the same day. */
@@ -129,6 +135,8 @@ export interface EventFrontmatterEntry {
   color: string;
   /** Written only when the entry has a category. */
   category?: string;
+  /** Written only on an imported entry. */
+  uid?: string;
   /** Absent when the entry is an activity with no reminder. */
   remindDaysBefore?: number[];
   /** Absent when the entry is an activity with no reminder. */

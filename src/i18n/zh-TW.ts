@@ -663,4 +663,23 @@ export const zhTW: Partial<Record<TranslationKey, string>> = {
   "calendar.filterCategories": "依分類篩選",
   "calendar.filterUncategorized": "未分類",
   "calendar.filterShowAll": "全部顯示",
+
+  // ---------------------------------------------------------------- export
+  "command.exportIcs": "匯出項目為 .ics 檔",
+  "eventList.exportIcs": "匯出 .ics",
+  "export.title": "匯出為 .ics",
+  "export.scope": "匯出範圍",
+  "export.scopeAll": "全部項目",
+  "export.scopeUpcoming": "今天之後",
+  "export.scopeRange": "指定日期範圍",
+  "export.from": "起",
+  "export.to": "迄",
+  "export.folder": "Vault 內的資料夾",
+  "export.folderDesc": "留空代表 vault 根目錄；資料夾不存在時會建立。",
+  "export.action": "匯出",
+  "export.rangeInvalid": "請選擇起訖日期，迄日不可早於起日。",
+  "export.none": "該範圍內沒有可匯出的項目。",
+  "export.done": "已匯出 {count} 筆項目到 {path}。",
+  "export.reveal": "在檔案總管顯示",
+  "export.failed": "無法寫入檔案，請確認資料夾可寫入。",
 };

@@ -717,6 +717,25 @@ export const en = {
   "calendar.filterCategories": "Filter by category",
   "calendar.filterUncategorized": "No category",
   "calendar.filterShowAll": "Show all",
+
+  // ---------------------------------------------------------------- export
+  "command.exportIcs": "Export entries to an .ics file",
+  "eventList.exportIcs": "Export .ics",
+  "export.title": "Export to .ics",
+  "export.scope": "What to export",
+  "export.scopeAll": "All entries",
+  "export.scopeUpcoming": "From today on",
+  "export.scopeRange": "A date range",
+  "export.from": "From",
+  "export.to": "To",
+  "export.folder": "Folder in the vault",
+  "export.folderDesc": "Leave empty for the vault root. The folder is created if it is missing.",
+  "export.action": "Export",
+  "export.rangeInvalid": "Choose a start and an end date, the end not before the start.",
+  "export.none": "Nothing to export for that range.",
+  "export.done": "Exported {count} entries to {path}.",
+  "export.reveal": "Show in folder",
+  "export.failed": "Could not write the file. Check that the folder is writable.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

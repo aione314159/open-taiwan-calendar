@@ -73,7 +73,9 @@ export class EventListBody {
      * For the narrow sidebar panel: each row's buttons fold into one "⋯"
      * menu on the second line, so the title gets the whole width.
      */
-    private readonly compact = false
+    private readonly compact = false,
+    /** When given, the footer offers "Export .ics" (the modal; the sidebar panel has no footer). */
+    private readonly onExport?: () => void
   ) {}
 
   mount(): void {
@@ -119,6 +121,13 @@ export class EventListBody {
       this.onDismiss();
       this.onAdd();
     });
+    const exportIcs = this.onExport;
+    if (exportIcs) {
+      footer.createEl("button", { text: t("eventList.exportIcs") }).addEventListener("click", () => {
+        this.onDismiss();
+        exportIcs();
+      });
+    }
   }
 
   private renderProblems(): void {
@@ -491,7 +500,8 @@ export class EventListModal extends Modal {
     private readonly onEdit: (event: CalendarEvent) => void,
     private readonly onDelete: (event: CalendarEvent) => void,
     private readonly onAdd: () => void,
-    private readonly onToggleDone: (event: CalendarEvent) => Promise<void>
+    private readonly onToggleDone: (event: CalendarEvent) => Promise<void>,
+    private readonly onExport: () => void
   ) {
     super(app);
   }
@@ -507,7 +517,9 @@ export class EventListModal extends Modal {
       this.onDelete,
       this.onAdd,
       this.onToggleDone,
-      () => this.close()
+      () => this.close(),
+      false,
+      this.onExport
     );
     this.body.mount();
   }
