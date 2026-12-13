@@ -101,7 +101,7 @@ const WeekView: React.FC<WeekViewProps> = ({
             )}
             {entries.map((event) => (
               <button
-                key={event.id}
+                key={`${event.id}@${event.start}`}
                 type="button"
                 className={classNames("otc-week-item", {
                   "is-event": event.reminder === null,

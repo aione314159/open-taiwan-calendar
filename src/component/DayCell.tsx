@@ -129,6 +129,7 @@ const sameEvent = (a: CalendarEvent, b: CalendarEvent): boolean =>
     a.endTime === b.endTime &&
     a.color === b.color &&
     a.done === b.done &&
+    JSON.stringify(a.repeat) === JSON.stringify(b.repeat) &&
     JSON.stringify(a.reminder) === JSON.stringify(b.reminder));
 
 const sameInline = (a: InlineReminder, b: InlineReminder): boolean =>
@@ -338,7 +339,7 @@ const DayCell: React.FC<DayCellProps> = ({
           {chipRows > 0 &&
             visibleChips(events, chipRows).map((event) => (
               <button
-                key={event.id}
+                key={`${event.id}@${event.start}`}
                 type="button"
                 tabIndex={-1}
                 className={classNames("otc-chip", {

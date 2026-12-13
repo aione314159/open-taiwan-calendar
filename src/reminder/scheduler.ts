@@ -1,6 +1,8 @@
 import { App, Notice } from "obsidian";
 import { addDays, diffDays } from "../event/dateMath";
 import { setEventDone } from "../event/commands";
+import { reminderKey } from "../event/recurrence";
+import { collectDue, reminderCandidates } from "./due";
 import { readEvents } from "../event/store";
 import { ReminderChannel } from "../event/types";
 import type { CalendarEvent } from "../event/types";
@@ -13,7 +15,7 @@ import {
 } from "../state/settings";
 import { moment } from "../util/moment";
 import { commitEventEdit } from "../event/commands";
-import { openDailyNote, openExistingDailyNote } from "../event/noteStore";
+import { findEvent, openDailyNote, openExistingDailyNote } from "../event/noteStore";
 import { selectDate } from "../state/selection";
 import { setDisplayMonth } from "../state/view";
 import { shortDate } from "../event/dateMath";
@@ -36,9 +38,6 @@ const TICK_MS = 60_000;
 /** How long a corner notice stays before fading. */
 const NOTICE_TIMEOUT_MS = 15_000;
 
-/** One reminder occurrence: an event plus which of its offsets fired. */
-const fireKey = (eventId: string, offset: number): string =>
-  `${eventId}#${offset}`;
 
 /**
  * What the plugin has to offer for reminders to work.
@@ -104,7 +103,7 @@ const snooze = (host: SchedulerHost, keys: string[], until: number): void => {
 
 /** Every occurrence key an event currently defines. */
 const keysOf = (event: CalendarEvent): string[] =>
-  event.reminder ? event.reminder.offsets.map((o) => fireKey(event.id, o)) : [];
+  event.reminder ? event.reminder.offsets.map((o) => reminderKey(event, o)) : [];
 
 let deniedNoticeShown = false;
 
@@ -213,11 +212,12 @@ const announce = (
   openReminderModal = new ReminderModal(app, modalItems, snoozeMinutes, {
     onSnooze: (items, until) =>
       onSnooze(
-        items.map((item) => fireKey(item.event.id, item.offset)),
+        items.map((item) => reminderKey(item.event, item.offset)),
         until
       ),
     onDone: (event) => setEventDone(app, event, true),
-    onOpenNote: (event) => openDailyNote(app, event.start),
+    // An occurrence of a series has no note of its own: open the one holding the series
+    onOpenNote: (event) => openDailyNote(app, findEvent(event.id)?.start ?? event.start),
     onClosed: () => {
       openReminderModal = null;
     },
@@ -243,6 +243,9 @@ const collectMissed = (
     ? []
     : events.filter(
         (event) =>
+          // A missed occurrence of a series is not offered for rescheduling:
+          // that would move the whole series
+          !event.repeat &&
           event.reminder !== null &&
           !event.done &&
           event.start < today &&
@@ -275,7 +278,8 @@ export const runReminderSweep = (
   const today = now.format("YYYY-MM-DD");
   const nowTime = now.format("HH:mm");
   const nowMs = now.valueOf();
-  const events = readEvents();
+  const stored = readEvents();
+  const events = reminderCandidates(stored, today);
 
   const state = { ...settings.reminderState };
   const due: DueReminder[] = [];
@@ -283,31 +287,14 @@ export const runReminderSweep = (
 
   // Read before this sweep records anything, so "never fired" means never
   const missed = options.startup
-    ? collectMissed(events, state, settings.lastSweepDate, today)
+    ? collectMissed(stored, state, settings.lastSweepDate, today)
     : [];
   const sweepDateChanged = settings.lastSweepDate !== today;
 
-  for (const event of events) {
-    const rule = event.reminder;
-    if (!rule || event.done) continue;
-    for (const offset of rule.offsets) {
-      const key = fireKey(event.id, offset);
-      if (state[key]) continue;
-      if (isSnoozed(key, nowMs)) continue;
-
-      const fireDate = addDays(event.start, -offset);
-      // Not yet due, or due later today
-      if (fireDate > today) continue;
-      if (fireDate === today && nowTime < rule.time) continue;
-      // The event has already begun. A "three days before" reminder that was
-      // missed because the vault was closed all week is noise now, not a
-      // reminder, and the offset-0 occurrence covers the day itself.
-      if (today > event.start) continue;
-
-      state[key] = today;
-      changed = true;
-      due.push({ event, daysUntil: diffDays(today, event.start), offset });
-    }
+  for (const item of collectDue(events, state, today, nowTime, (key) => isSnoozed(key, nowMs))) {
+    state[item.key] = today;
+    changed = true;
+    due.push({ event: item.event, daysUntil: item.daysUntil, offset: item.offset });
   }
 
   // Prune the occurrences of events that no longer exist, or whose offsets

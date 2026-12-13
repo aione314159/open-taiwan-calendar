@@ -4556,3 +4556,8 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   text-align: left;
   cursor: pointer;
 }
+
+/* The glyph that marks an entry as part of a repeating series */
+.otc-repeat-mark {
+  color: var(--text-muted);
+}

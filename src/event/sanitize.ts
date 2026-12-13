@@ -1,7 +1,9 @@
 import {
   CalendarEvent,
   EventFrontmatterEntry,
+  REPEAT_FREQS,
   ReminderRule,
+  RepeatRule,
 } from "./types";
 
 /**
@@ -158,6 +160,48 @@ export const readTimes = (
   };
 };
 
+/**
+ * The repeat rule and the done occurrences of an entry.
+ *
+ * An unknown frequency (`daily`, a typo) leaves the entry an ordinary one-off
+ * rather than dropping it, and `ignored` says so. An end date before the start
+ * would make the series empty, so the whole rule is ignored. Done
+ * dates are kept only on a repeating entry, only valid dates, sorted and unique.
+ */
+export const readRepeat = (
+  raw: Record<string, unknown>,
+  start: string
+): { repeat?: RepeatRule; doneDates?: string[]; ignored: boolean } => {
+  let ignored = false;
+  const rawFreq = raw.repeat;
+  const hasRepeat = hasValue(rawFreq) || hasValue(raw.repeatUntil);
+  const freq = REPEAT_FREQS.find((f) => f === rawFreq);
+  if (!freq) {
+    // Anything stored for a series that has no usable frequency is noise
+    return { ignored: hasRepeat || hasValue(raw.doneDates) };
+  }
+  let until: string | undefined;
+  if (hasValue(raw.repeatUntil)) {
+    const parsed = toIsoDate(raw.repeatUntil);
+    if (parsed === null || parsed < start) return { ignored: true };
+    until = parsed;
+  }
+  let doneDates: string[] | undefined;
+  if (hasValue(raw.doneDates)) {
+    const list = Array.isArray(raw.doneDates) ? raw.doneDates : [raw.doneDates];
+    const valid = Array.from(
+      new Set(list.map(toIsoDate).filter((d): d is string => d !== null))
+    ).sort();
+    if (valid.length !== list.length) ignored = true;
+    if (valid.length > 0) doneDates = valid;
+  }
+  return {
+    repeat: { freq, ...(until !== undefined ? { until } : {}) },
+    ...(doneDates ? { doneDates } : {}),
+    ignored,
+  };
+};
+
 /** Why an entry was dropped, or repaired, on the way in. */
 export type EntryProblemReason =
   | "notObject"
@@ -165,7 +209,9 @@ export type EntryProblemReason =
   | "start"
   | "colorDefaulted"
   /** A start or end time was not a valid `HH:mm` (or ended before it began) and was ignored. */
-  | "timeIgnored";
+  | "timeIgnored"
+  /** `repeat` / `repeatUntil` / `doneDates` held something unusable and were ignored. */
+  | "repeatIgnored";
 
 /** The colours an entry with an unusable colour falls back to. */
 export interface FallbackColors {
@@ -197,8 +243,12 @@ export const inspectEvent = (
   reason: EntryProblemReason | null;
   /** The entry is usable but a time field was ignored (see `readTimes`). */
   timeIgnored: boolean;
+  /** The entry is usable but its repeat rule or done dates were ignored (see `readRepeat`). */
+  repeatIgnored: boolean;
 } => {
-  if (!isPlainObject(raw)) return { event: null, reason: "notObject", timeIgnored: false };
+  if (!isPlainObject(raw)) {
+    return { event: null, reason: "notObject", timeIgnored: false, repeatIgnored: false };
+  }
   const color = raw.color;
   const colorOk = typeof color === "string" && COLOR_PATTERN.test(color);
   const repaired = colorOk
@@ -213,12 +263,13 @@ export const inspectEvent = (
       event: detailed.event,
       reason: colorOk ? null : "colorDefaulted",
       timeIgnored: detailed.timeIgnored,
+      repeatIgnored: detailed.repeatIgnored,
     };
   }
   if (typeof raw.title !== "string" || sanitizeTitle(raw.title).length === 0) {
-    return { event: null, reason: "title", timeIgnored: false };
+    return { event: null, reason: "title", timeIgnored: false, repeatIgnored: false };
   }
-  return { event: null, reason: "start", timeIgnored: false };
+  return { event: null, reason: "start", timeIgnored: false, repeatIgnored: false };
 };
 
 /**
@@ -239,7 +290,7 @@ export const sanitizeEvent = (
 const sanitizeEventDetailed = (
   raw: unknown,
   seenIds?: Set<string>
-): { event: CalendarEvent; timeIgnored: boolean } | null => {
+): { event: CalendarEvent; timeIgnored: boolean; repeatIgnored: boolean } | null => {
   if (!isPlainObject(raw)) return null;
   const { id, title, color, createdAt } = raw;
 
@@ -269,6 +320,7 @@ const sanitizeEventDetailed = (
   seenIds?.add(cleanId);
 
   const { ignored: timeIgnored, ...times } = readTimes(raw, start, end);
+  const { ignored: repeatIgnored, repeat, doneDates } = readRepeat(raw, start);
   return {
     event: {
       id: cleanId,
@@ -282,9 +334,13 @@ const sanitizeEventDetailed = (
         typeof createdAt === "string" ? createdAt : new Date().toISOString(),
       // Anything but a literal true is "not done": a hand-typed "yes" must not
       // silence a reminder
-      done: raw.done === true,
+      // A series is never done as a whole: each occurrence is marked on its own
+      done: repeat ? false : raw.done === true,
+      ...(repeat ? { repeat } : {}),
+      ...(doneDates ? { doneDates } : {}),
     },
     timeIgnored,
+    repeatIgnored,
   };
 };
 
@@ -327,4 +383,11 @@ export const toFrontmatterEntry = (
     : {}),
   createdAt: event.createdAt,
   ...(event.done ? { done: true } : {}),
+  ...(event.repeat
+    ? {
+        repeat: event.repeat.freq,
+        ...(event.repeat.until ? { repeatUntil: event.repeat.until } : {}),
+      }
+    : {}),
+  ...(event.repeat && event.doneDates?.length ? { doneDates: event.doneDates } : {}),
 });

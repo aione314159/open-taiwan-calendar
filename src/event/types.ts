@@ -27,6 +27,17 @@ export const REMINDER_CHANNELS: readonly ReminderChannel[] = [
   ReminderChannel.SYSTEM,
 ];
 
+/** How often a repeating entry comes round. */
+export type RepeatFreq = "weekly" | "monthly" | "yearly";
+
+export const REPEAT_FREQS: readonly RepeatFreq[] = ["weekly", "monthly", "yearly"];
+
+export interface RepeatRule {
+  freq: RepeatFreq;
+  /** `YYYY-MM-DD`, inclusive: no occurrence starts after it. Absent means forever. */
+  until?: string;
+}
+
 export interface ReminderRule {
   /**
    * Days before `start` on which to fire, largest first is not required.
@@ -65,6 +76,18 @@ export interface CalendarEvent {
    * Old entries without the field are not done.
    */
   done: boolean;
+  /**
+   * Absent for an ordinary entry. Present on the entry that starts a series:
+   * only that one is stored (in the notes of its own range); the later
+   * occurrences are worked out when read (see recurrence.ts) and exist in no
+   * note. Editing or deleting any occurrence changes the whole series.
+   */
+  repeat?: RepeatRule;
+  /**
+   * The occurrences of a series marked done, as their start dates. Marking one
+   * done leaves the others as they were. Only meaningful with `repeat`.
+   */
+  doneDates?: string[];
 }
 
 /**
@@ -105,4 +128,10 @@ export interface EventFrontmatterEntry {
   createdAt: string;
   /** Written only when true, so untouched entries keep their old shape. */
   done?: boolean;
+  /** Written only on a repeating entry. */
+  repeat?: RepeatFreq;
+  /** Written only on a repeating entry that has an end date. */
+  repeatUntil?: string;
+  /** Written only when at least one occurrence has been marked done. */
+  doneDates?: string[];
 }

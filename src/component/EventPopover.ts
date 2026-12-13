@@ -4,6 +4,7 @@ import { formatUi } from "../util/uiMoment";
 import { bindUiStyle } from "../util/uiStyle";
 import { diffDays, shortDate } from "../event/dateMath";
 import { formatEventTime } from "../event/eventTime";
+import { formatRepeat } from "../event/repeatText";
 import { formatReminderSummary } from "../event/offsets";
 import { openEditEvent, openMoveEvent, removeEvent, setEventDone } from "../event/commands";
 import { openDailyNote } from "../event/noteStore";
@@ -76,6 +77,9 @@ export const openEventPopover = (app: App, event: CalendarEvent, anchor: HTMLEle
     text: dateDistance(event.start, today),
   });
   el.createDiv({ cls: "otc-popover-line", text: formatReminderSummary(event.reminder) });
+  if (event.repeat) {
+    el.createDiv({ cls: "otc-popover-line is-muted", text: formatRepeat(event.repeat) });
+  }
   const section = eventSectionsStore.read()[event.id];
   if (section) el.createDiv({ cls: "otc-popover-line is-muted", text: section });
 
@@ -95,9 +99,14 @@ export const openEventPopover = (app: App, event: CalendarEvent, anchor: HTMLEle
       void setEventDone(app, event, !event.done);
     });
   }
-  act(t("settings.eventEditAction"), () => openEditEvent(app, event));
-  act(t("popover.move"), () => openMoveEvent(app, event));
-  act(t("settings.eventDeleteAction"), () => void removeEvent(app, event.id), "mod-warning");
+  // Edit and delete act on the whole series; the labels say so
+  act(t(event.repeat ? "popover.editSeries" : "settings.eventEditAction"), () => openEditEvent(app, event));
+  if (!event.repeat) act(t("popover.move"), () => openMoveEvent(app, event));
+  act(
+    t(event.repeat ? "popover.deleteSeries" : "settings.eventDeleteAction"),
+    () => void removeEvent(app, event.id),
+    "mod-warning"
+  );
   act(t("dayPanel.openNote"), () => void openDailyNote(app, event.start));
 
   // Placement needs the card's own size, so it is measured once it is in the DOM

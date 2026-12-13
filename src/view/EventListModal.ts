@@ -30,6 +30,7 @@ const PROBLEM_LABELS: Record<EntryProblemReason, TranslationKey> = {
   start: "problem.start",
   colorDefaulted: "problem.colorDefaulted",
   timeIgnored: "problem.timeIgnored",
+  repeatIgnored: "problem.repeatIgnored",
 };
 
 /**
@@ -392,8 +393,9 @@ export class EventListBody {
           this.renderList();
         });
       }
-      // Only a reminder has something to be done; a plain marker does not
-      if (event.reminder !== null) {
+      // Only a reminder has something to be done; a plain marker does not. A
+      // series is marked done one occurrence at a time, from the calendar
+      if (event.reminder !== null && !event.repeat) {
         const toggle = actions.createEl("button", { cls: "clickable-icon" });
         setIcon(toggle, event.done ? "rotate-ccw" : "check-circle");
         setTooltip(toggle, t(event.done ? "eventList.markUndone" : "eventList.markDone"));

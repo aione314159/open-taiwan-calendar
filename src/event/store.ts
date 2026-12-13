@@ -1,5 +1,6 @@
 import { Store, useStoreValue } from "../state/store";
 import type { EntryProblemReason } from "./sanitize";
+import { occurrencesOn, repeatsWithin } from "./recurrence";
 import type { CalendarEvent } from "./types";
 
 /**
@@ -45,7 +46,14 @@ export const eventsOnDate = (
   events: CalendarEvent[],
   dateStr: string
 ): CalendarEvent[] =>
-  events.filter((e) => e.start <= dateStr && dateStr <= e.end);
+  events.flatMap((e) =>
+    e.repeat
+      ? // A series: the occurrences that cover the day (see recurrence.ts)
+        occurrencesOn(e, dateStr)
+      : e.start <= dateStr && dateStr <= e.end
+        ? [e]
+        : []
+  );
 
 /**
  * A day's entries in display order: all-day first, then by start time, then as
@@ -67,7 +75,9 @@ export const hasEventInMonth = (
 ): boolean => {
   const first = `${yearMonth}-01`;
   const last = `${yearMonth}-31`;
-  return events.some((e) => e.start <= last && first <= e.end);
+  return events.some((e) =>
+    e.repeat ? repeatsWithin(e, first, last) : e.start <= last && first <= e.end
+  );
 };
 
 export function useEvents<S>(select: (events: CalendarEvent[]) => S): S {

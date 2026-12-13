@@ -36,9 +36,12 @@ export interface ParsedInput {
   time?: string;
   /** Days before the start to remind on, when the sentence said ("提前3天"). */
   offsets?: number[];
+  /** How often it repeats, when the sentence said ("每週三", "every month"). */
+  repeat?: RepeatFreq;
 }
 
 import { addDays, buildDate, toParts, weekdayOf } from "./dateMath";
+import type { RepeatFreq } from "./types";
 
 // ---------------------------------------------------------------- numerals
 
@@ -163,6 +166,65 @@ const takeOffsets = (text: string): { offsets: number[]; rest: string } => {
     }
   }
   return { offsets: Array.from(new Set(offsets)).sort((a, b) => b - a), rest };
+};
+
+// ---------------------------------------------------------------- repetition
+
+/**
+ * A repeat phrase, removed from the text: "每週三", "每月5號", "每年",
+ * "every Monday", "monthly".
+ *
+ * Only weekly, monthly and yearly exist. A weekday ("每週三") or a day of the
+ * month ("每月5號") also says when the first occurrence falls, returned as
+ * `hint` so the caller can use it when the sentence names no date of its own.
+ * Read before the date rules, which would otherwise take "週三" or "5號" for a
+ * one-off date.
+ */
+const takeRepeat = (
+  text: string,
+  reference: string
+): { freq: RepeatFreq | null; hint: string | null; rest: string } => {
+  const weekly = /每\s*(?:個)?\s*(?:週|周|星期|禮拜)\s*([日天一二三四五六])?/.exec(text);
+  if (weekly) {
+    const weekday = weekly[1] ? CHINESE_WEEKDAY[weekly[1]] : undefined;
+    return {
+      freq: "weekly",
+      hint: weekday === undefined ? null : nextWeekday(reference, weekday),
+      rest: blank(text, weekly),
+    };
+  }
+  const monthly = new RegExp(`每\\s*個?\\s*月(?:\\s*(${NUMBER_SOURCE})\\s*(?:號|日))?`).exec(text);
+  if (monthly) {
+    const day = monthly[1] ? chineseToNumber(monthly[1]) : null;
+    const hint =
+      day === null
+        ? null
+        : ([0, 1, 2]
+            .map((offset) => dayOfMonthAfter(reference, offset, day))
+            .find((iso) => iso !== null && iso >= reference) ?? null);
+    return { freq: "monthly", hint, rest: blank(text, monthly) };
+  }
+  const yearly = /每\s*年/.exec(text);
+  if (yearly) return { freq: "yearly", hint: null, rest: blank(text, yearly) };
+
+  const english = new RegExp(
+    `\\bevery\\s+(${Object.keys(ENGLISH_WEEKDAY).join("|")})\\b`,
+    "i"
+  ).exec(text);
+  if (english) {
+    return {
+      freq: "weekly",
+      hint: nextWeekday(reference, ENGLISH_WEEKDAY[english[1].toLowerCase()]),
+      rest: blank(text, english),
+    };
+  }
+  const plain = /\b(?:every\s+(week|month|year)|(weekly|monthly|yearly|annually))\b/i.exec(text);
+  if (plain) {
+    const word = (plain[1] ?? plain[2]).toLowerCase();
+    const freq: RepeatFreq = word.startsWith("week") ? "weekly" : word.startsWith("month") ? "monthly" : "yearly";
+    return { freq, hint: null, rest: blank(text, plain) };
+  }
+  return { freq: null, hint: null, rest: text };
 };
 
 // ---------------------------------------------------------------- months
@@ -350,6 +412,8 @@ export const parseNaturalLanguage = (
   rest = lead.rest;
   // Naming when to be told is asking to be told
   if (timed.time !== null || lead.offsets.length > 0) isReminder = true;
+  const repeating = takeRepeat(rest, reference);
+  rest = repeating.rest;
 
   let start: string | null = null;
   let end: string | null = null;
@@ -574,6 +638,9 @@ export const parseNaturalLanguage = (
     }
   }
 
+  // "每週三" names no date but does say where the series begins
+  if (start === null && !blocked && repeating.hint !== null) start = repeating.hint;
+
   const resolvedStart = start ?? reference;
   return {
     title: tidyTitle(rest),
@@ -584,5 +651,6 @@ export const parseNaturalLanguage = (
     matchedDuration: durationDays !== null || end !== null,
     ...(timed.time !== null ? { time: timed.time } : {}),
     ...(lead.offsets.length > 0 ? { offsets: lead.offsets } : {}),
+    ...(repeating.freq ? { repeat: repeating.freq } : {}),
   };
 };

@@ -1,11 +1,12 @@
-import { App, ColorComponent, Modal, Setting, TextComponent, ToggleComponent } from "obsidian";
+import { App, ColorComponent, DropdownComponent, Modal, Setting, TextComponent, ToggleComponent } from "obsidian";
 import { addDays, diffDays } from "../event/dateMath";
 import { dailyNoteExists, MAX_EVENT_DAYS } from "../event/noteStore";
 import { formatOffsets, parseOffsets } from "../event/offsets";
 import { parseNaturalLanguage } from "../event/parseNaturalLanguage";
 import { findDuplicates } from "../event/duplicates";
 import { inlineRemindersStore } from "../event/inlineReminders";
-import type { CalendarEvent } from "../event/types";
+import { REPEAT_FREQS } from "../event/types";
+import type { CalendarEvent, RepeatFreq } from "../event/types";
 import { t } from "../i18n";
 import { settingsStore } from "../state/settings";
 import { buildOffsetPicker } from "./offsetPicker";
@@ -88,6 +89,10 @@ export interface QuickAddPreset {
   startTime?: string;
   /** `HH:mm`. When the entry itself ends. */
   endTime?: string;
+  /** Start a repeating series. */
+  repeat?: RepeatFreq;
+  /** `YYYY-MM-DD`, the last day a series may start an occurrence on. */
+  repeatUntil?: string;
   /** When editing: removes the entry. Shown as a Delete button in the dialog. */
   onDelete?: () => void;
   /**
@@ -112,6 +117,9 @@ interface Draft {
   /** The entry's own start and end time, `HH:mm`; empty means none (all day). */
   startTime: string;
   endTime: string;
+  /** Empty means the entry does not repeat. */
+  repeat: "" | RepeatFreq;
+  repeatUntil: string;
   remind: boolean;
   /** Kept as the raw text so a half-typed "1, " is not thrown away mid-keystroke. */
   offsets: string;
@@ -141,6 +149,8 @@ export class QuickAddEventModal extends Modal {
   private remindToggle: ToggleComponent | null = null;
   private offsetsPicker: OffsetPicker | null = null;
   private timeField: TextComponent | null = null;
+  private repeatUntilField: TextComponent | null = null;
+  private repeatDropdown: DropdownComponent | null = null;
   private startTimeField: TextComponent | null = null;
   private endTimeField: TextComponent | null = null;
   /** The reminder time was edited by hand, so a new start time no longer drags it along. */
@@ -149,6 +159,7 @@ export class QuickAddEventModal extends Modal {
   private colorPicker: ColorComponent | null = null;
   private offsetsRow: Setting | null = null;
   private timeRow: Setting | null = null;
+  private repeatUntilRow: Setting | null = null;
   /** The colour was chosen by hand (or belongs to an existing entry) and stays put. */
   private colorTouched = false;
   /** Set while the dialog itself changes the colour, so that is not taken as the user's choice. */
@@ -186,6 +197,8 @@ export class QuickAddEventModal extends Modal {
           : eventDefaults.eventColor),
       startTime: existing?.startTime ?? preset.startTime ?? "",
       endTime: existing?.endTime ?? preset.endTime ?? "",
+      repeat: existing?.repeat?.freq ?? preset.repeat ?? "",
+      repeatUntil: existing?.repeat?.until ?? preset.repeatUntil ?? "",
       remind: existing
         ? existing.reminder !== null
         : (preset.remind ?? reminder.enabled),
@@ -319,6 +332,30 @@ export class QuickAddEventModal extends Modal {
       this.draft.endTime = next;
     });
 
+    // Repeating: only the entry that starts a series is stored; the later
+    // occurrences are worked out when read. Editing one edits the series
+    const repeatRow = new Setting(this.contentEl).setName(t("quickAdd.fieldRepeat"));
+    if (this.preset.existing?.repeat) repeatRow.setDesc(t("quickAdd.repeatSeriesNote"));
+    repeatRow.addDropdown((dropdown) => {
+      this.repeatDropdown = dropdown;
+      dropdown.addOption("", t("repeat.none"));
+      for (const freq of REPEAT_FREQS) dropdown.addOption(freq, t(`repeat.${freq}`));
+      dropdown.setValue(this.draft.repeat).onChange((value) => {
+        this.draft.repeat = (REPEAT_FREQS as readonly string[]).includes(value) ? (value as RepeatFreq) : "";
+        this.syncRepeatFields();
+      });
+    });
+    this.repeatUntilRow = new Setting(this.contentEl)
+      .setName(t("quickAdd.fieldRepeatUntil"))
+      .setDesc(t("quickAdd.fieldRepeatUntilDesc"))
+      .addText((text) => {
+        this.repeatUntilField = asDateInput(text);
+        text.setValue(this.draft.repeatUntil).onChange((value) => {
+          this.draft.repeatUntil = value.trim();
+        });
+      });
+    this.syncRepeatFields();
+
     new Setting(this.contentEl)
       .setName(t("quickAdd.fieldColor"))
       .addColorPicker((picker) => {
@@ -447,6 +484,13 @@ export class QuickAddEventModal extends Modal {
     this.draft.end = addDays(next, span);
     this.endField?.setValue(this.draft.end);
     this.updateNotesInfo();
+  }
+
+  /** The end-date row only matters while the entry repeats. */
+  private syncRepeatFields(): void {
+    const on = this.draft.repeat !== "";
+    this.repeatUntilRow?.settingEl.toggleClass("is-disabled", !on);
+    if (this.repeatUntilField) this.repeatUntilField.inputEl.disabled = !on;
   }
 
   /**
@@ -579,6 +623,11 @@ export class QuickAddEventModal extends Modal {
       this.draft.time = parsed.time;
       this.timeField?.setValue(parsed.time);
     }
+    if (parsed.repeat) {
+      this.draft.repeat = parsed.repeat;
+      this.repeatDropdown?.setValue(parsed.repeat);
+      this.syncRepeatFields();
+    }
     if (parsed.offsets) {
       this.draft.offsets = formatOffsets(parsed.offsets);
       this.offsetsPicker?.setValue(parsed.offsets);
@@ -603,7 +652,7 @@ export class QuickAddEventModal extends Modal {
   }
 
   private submit(): void {
-    const { title, start, end, color, remind, offsets, time, startTime, endTime } = this.draft;
+    const { title, start, end, color, remind, offsets, time, startTime, endTime, repeat, repeatUntil } = this.draft;
     const cleanTitle = title.trim();
     if (cleanTitle.length === 0) {
       this.showError(t("quickAdd.errorEmptyTitle"), this.titleField?.inputEl);
@@ -636,6 +685,13 @@ export class QuickAddEventModal extends Modal {
     if (startTime && endTime && start === end && endTime < startTime) {
       this.showError(t("quickAdd.errorEndTimeBeforeStart"), this.endTimeField?.inputEl);
       return;
+    }
+
+    if (repeat && repeatUntil) {
+      if (!ISO_DATE_PATTERN.test(repeatUntil) || repeatUntil < start) {
+        this.showError(t("quickAdd.errorRepeatUntilBeforeStart"), this.repeatUntilField?.inputEl);
+        return;
+      }
     }
 
     let reminder: CalendarEvent["reminder"] = null;
@@ -690,7 +746,14 @@ export class QuickAddEventModal extends Modal {
       color,
       reminder,
       createdAt: this.preset.existing?.createdAt ?? new Date().toISOString(),
-      done: this.preset.existing?.done ?? false,
+      // A series is never done as a whole; its done occurrences travel with it
+      done: repeat ? false : (this.preset.existing?.done ?? false),
+      ...(repeat
+        ? {
+            repeat: { freq: repeat, ...(repeatUntil ? { until: repeatUntil } : {}) },
+            ...(this.preset.existing?.doneDates ? { doneDates: this.preset.existing.doneDates } : {}),
+          }
+        : {}),
     });
     this.close();
   }

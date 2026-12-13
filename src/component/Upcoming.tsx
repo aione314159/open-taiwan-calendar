@@ -17,6 +17,7 @@ import { moment } from "../util/moment";
 import { formatUi } from "../util/uiMoment";
 import { useLocale } from "../i18n/useLocale";
 import { dragSourceProps } from "./eventDrag";
+import RepeatMark from "./RepeatMark";
 
 /** How far a date is from today, for the group's date line. */
 export const dateDistance = (date: string, today: string): string => {
@@ -131,7 +132,7 @@ const Upcoming: React.FC<{
         const unhandled = isPast && event.reminder !== null && !event.done;
         return (
           <button
-            key={event.id}
+            key={`${event.id}@${event.start}`}
             type="button"
             className={classNames("otc-upcoming-row", { "is-ongoing": ongoing, "is-unhandled": unhandled })}
             {...dragSourceProps(event)}
@@ -144,6 +145,7 @@ const Upcoming: React.FC<{
             <TruncatedText className="otc-upcoming-title" text={event.title} />
             <SectionTag section={sections[event.id]} />
             <span className="otc-upcoming-meta">
+              {event.repeat && <RepeatMark rule={event.repeat} />}
               {[
                 event.start === event.end
                   ? ""
