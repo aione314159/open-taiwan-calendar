@@ -65,6 +65,11 @@ export interface QuickAddPreset {
   /** From text selected in the editor. */
   sentence?: string;
   /**
+   * The day to use when `sentence` names no date (the day panel's selected
+   * day). Without it a sentence with no date reads as today, with a warning.
+   */
+  fallbackDate?: string;
+  /**
    * From the two separate editor-menu items ("add a reminder" / "add an
    * event"), so the choice the user already made is not one they make twice.
    */
@@ -201,7 +206,7 @@ export class QuickAddEventModal extends Modal {
         // so "select the line, right-click, add" is one gesture
         if (this.preset.sentence) {
           text.setValue(this.preset.sentence);
-          this.applySentence(this.preset.sentence);
+          this.applySentence(this.preset.sentence, this.preset.fallbackDate);
         }
         // The sentence box is what the dialog is for, so it starts focused and
         // the user can type straight after the command without reaching for the
@@ -501,16 +506,20 @@ export class QuickAddEventModal extends Modal {
    * the draft is updated either way, and each field below is built from the
    * draft, so the optional chaining is the mechanism rather than a precaution.
    */
-  private applySentence(sentence: string): void {
+  private applySentence(sentence: string, fallbackDate?: string): void {
     if (sentence.trim().length === 0) return;
     const parsed = parseNaturalLanguage(
       sentence,
       moment().format("YYYY-MM-DD")
     );
-    this.sentenceMatchedDate = parsed.matchedDate;
+    // A sentence with no date lands on the caller's day, keeping any length it gave
+    const useFallback = !parsed.matchedDate && fallbackDate !== undefined;
+    this.sentenceMatchedDate = parsed.matchedDate || useFallback;
     this.draft.title = parsed.title;
-    this.draft.start = parsed.start;
-    this.draft.end = parsed.end;
+    this.draft.start = useFallback ? fallbackDate : parsed.start;
+    this.draft.end = useFallback
+      ? addDays(fallbackDate, diffDays(parsed.start, parsed.end))
+      : parsed.end;
     // A sentence that opened with "remind me" says so; one that did not leaves
     // the toggle wherever the caller or the default put it
     if (parsed.isReminder) this.draft.remind = true;

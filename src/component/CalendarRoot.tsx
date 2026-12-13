@@ -3,7 +3,7 @@ import type { Moment } from "src/util/moment";
 import { App, PaneType } from "obsidian";
 import type { NoteIndex } from "../state/notes";
 import { readNotes } from "../state/notes";
-import { moveEventToDate, openEditEvent, openEventList, openQuickAddEvent } from "../event/commands";
+import { addEventFromSentence, moveEventToDate, openEditEvent, openEventList, openQuickAddEvent } from "../event/commands";
 import { eventsOnDate, readEvents } from "../event/store";
 import Upcoming from "./Upcoming";
 import { openEventPopover } from "./EventPopover";
@@ -42,6 +42,10 @@ export const mountDayPanelRoot = (app: App, container: Element): Root => {
       onOpenEvent={(event, anchor) => openEventPopover(app, event, anchor)}
       onOpenLine={(file, line) =>
         void app.workspace.getLeaf(false).openFile(file, { eState: { line } })
+      }
+      onQuickAdd={(sentence, day) => addEventFromSentence(app, sentence, day)}
+      onQuickAddMore={(sentence, day) =>
+        openQuickAddEvent(app, { date: day, ...(sentence.trim() ? { sentence, fallbackDate: day } : {}) })
       }
       onCreateNote={(day) =>
         void openOrCreateNote(moment(day, "YYYY-MM-DD"), NoteType.DAILY, readNotes(NoteType.DAILY), app)
