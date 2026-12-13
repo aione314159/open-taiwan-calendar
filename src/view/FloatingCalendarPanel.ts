@@ -4,6 +4,8 @@ import { mountCalendarRoot } from "../component/CalendarRoot";
 import { t } from "../i18n";
 import type { TranslationKey } from "../i18n";
 import { fitScale, FitScaleController } from "../util/fitScale";
+import { Store } from "../state/store";
+import type { LayoutTier } from "../util/layoutTier";
 import { bindUiStyle } from "../util/uiStyle";
 
 export interface FloatingCalendarPanelOptions {
@@ -123,12 +125,16 @@ export class FloatingCalendarPanel {
 
   mount(parent: HTMLElement): void {
     parent.appendChild(this.el);
-    this.root = mountCalendarRoot(this.app, this.scaleEl);
+    const tier = new Store<LayoutTier>("narrow");
+    this.root = mountCalendarRoot(this.app, this.scaleEl, { tier });
     // The floating panel's size is whatever the user dragged it to and its
     // aspect ratio hugs the content, so allow upscaling to fill and stay centred
     this.scaleController = fitScale(this.bodyEl, this.scaleEl, {
       allowUpscale: true,
       align: "center",
+      // The same tiers as the sidebar; with no panels to put beside the grid,
+      // the extra-wide tier is simply the wide one
+      tiers: { onChange: (next) => tier.write(next) },
     });
   }
 

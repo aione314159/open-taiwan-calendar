@@ -10,6 +10,8 @@ import {
   mountUpcomingRoot,
 } from "../component/CalendarRoot";
 import { fitScale, FitScaleController } from "../util/fitScale";
+import { Store } from "../state/store";
+import type { LayoutTier } from "../util/layoutTier";
 import { bindUiStyle } from "../util/uiStyle";
 import { t } from "src/i18n";
 // Type-only import: it produces no require at runtime, so it is not a module dependency
@@ -88,6 +90,7 @@ export class CalendarView extends ItemView {
     // The day panel, the upcoming list and the list panel sit beside the grid's
     // React root rather than inside it, so the style classes go on the common
     // container for them to inherit the surface tokens
+    mountEl.removeClass("otc-tier-xwide");
     this.unbindUiStyle?.();
     this.unbindUiStyle = bindUiStyle(mountEl);
     // Decorative colour behind the cards of the glass styles; hidden (and
@@ -104,7 +107,10 @@ export class CalendarView extends ItemView {
     // would let the grid stretch without bound (the same note is recorded on
     // .otc-floating-scale in styles.css). The height follows the content.
     const inner = outer.createDiv({ cls: "otc-view-scale" });
-    this.root = mountCalendarRoot(this.app, inner, { inlineList: true });
+    // The tier (see util/layoutTier.ts) reaches the calendar through a store
+    // and the sidebar's own layout through a class on the view
+    const tier = new Store<LayoutTier>("narrow");
+    this.root = mountCalendarRoot(this.app, inner, { inlineList: true, tier });
     // The sidebar is tall and narrow: the ratio is decided by the width and the
     // height is necessarily left over, so top alignment is what stops a large
     // gap appearing above the calendar
@@ -113,10 +119,22 @@ export class CalendarView extends ItemView {
       align: "top",
       // The list, day panel and upcoming list go right under the grid
       fitBy: "width",
+      // The whole view decides the tier: in the side-by-side layout the grid's
+      // own container is only half of it
+      tiers: {
+        source: mountEl,
+        onChange: (next) => {
+          tier.write(next);
+          mountEl.toggleClass("otc-tier-xwide", next === "xwide");
+        },
+      },
     });
-    this.mountListPanel(mountEl.createDiv({ cls: "otc-event-list-panel" }));
-    this.dayPanelRoot = mountDayPanelRoot(this.app, mountEl.createDiv());
-    this.upcomingRoot = mountUpcomingRoot(this.app, mountEl.createDiv());
+    // One wrapper for what sits under (or, in the extra-wide tier, beside) the
+    // grid. It is transparent to the layout until the side-by-side tier.
+    const side = mountEl.createDiv({ cls: "otc-view-side" });
+    this.mountListPanel(side.createDiv({ cls: "otc-event-list-panel" }));
+    this.dayPanelRoot = mountDayPanelRoot(this.app, side.createDiv());
+    this.upcomingRoot = mountUpcomingRoot(this.app, side.createDiv());
   }
 
   /**

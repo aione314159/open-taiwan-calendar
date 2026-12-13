@@ -49,6 +49,7 @@ import JumpToDate from "./JumpToDate";
 import Legend from "./Legend";
 import HolidayStats from "./HolidayStats";
 import WeekView from "./WeekView";
+import { useLayoutTier } from "./LayoutTierContext";
 import MiniMonthGrid from "./MiniMonthGrid";
 import { buildYearMonths } from "../util/yearMonths";
 import type { CalendarEvent } from "../event/types";
@@ -251,6 +252,7 @@ const Calendar: React.FC<CalendarProps> = ({
   // palette or the appearance settings has to move this button too.
   const isDark = useSyncExternalStore(subscribeColorScheme, isDarkMode);
 
+  const tier = useLayoutTier();
   const today = useToday();
   // The month shown and the view live in a store outside this tree, so a
   // re-render (or reopening the sidebar) keeps them; see state/view.ts
@@ -1010,6 +1012,9 @@ const Calendar: React.FC<CalendarProps> = ({
       ref={rootRef}
       className={classNames("otc-calendar", uiStyleClasses(uiStyle, reduceTransparency), DOT_SIZE_CLASS[dotSize], {
         "otc-compact": layout === LayoutMode.Small,
+        // The layout tier, for the stylesheet and for anything that renders
+        // differently when there is room (see util/layoutTier.ts)
+        [`is-tier-${tier}`]: true,
       })}
     >
       <div className="otc-toolbar">
