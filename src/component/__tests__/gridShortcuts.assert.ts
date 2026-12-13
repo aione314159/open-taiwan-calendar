@@ -19,6 +19,7 @@ const press = (key: string, over: Partial<KeyInput> = {}): KeyInput => ({
 assert.equal(resolveGridShortcut(press("t")), "today");
 assert.equal(resolveGridShortcut(press("T")), "today");
 assert.equal(resolveGridShortcut(press("n")), "add");
+assert.equal(resolveGridShortcut(press("w")), "week");
 assert.equal(resolveGridShortcut(press("m")), "month");
 assert.equal(resolveGridShortcut(press("y")), "year");
 assert.equal(resolveGridShortcut(press("[")), "prev");
@@ -28,7 +29,7 @@ assert.equal(resolveGridShortcut(press("?")), "legend");
 
 // Ctrl, Cmd and Alt leave the event to Obsidian and the system
 for (const mod of ["ctrlKey", "metaKey", "altKey"] as const) {
-  for (const key of ["t", "n", "m", "y", "[", "]", "/", "?"]) {
+  for (const key of ["t", "n", "w", "m", "y", "[", "]", "/", "?"]) {
     assert.equal(resolveGridShortcut(press(key, { [mod]: true })), null, `${mod}+${key}`);
   }
 }

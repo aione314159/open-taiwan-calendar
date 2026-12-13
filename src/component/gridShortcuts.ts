@@ -11,6 +11,7 @@ import type { TranslationKey } from "../i18n/en";
 export type GridShortcutAction =
   | "today"
   | "add"
+  | "week"
   | "month"
   | "year"
   | "prev"
@@ -30,6 +31,7 @@ export interface GridShortcut {
 export const GRID_SHORTCUTS: readonly GridShortcut[] = [
   { action: "today", keys: ["t"], cap: "T", text: "legend.key.today" },
   { action: "add", keys: ["n"], cap: "N", text: "legend.key.add" },
+  { action: "week", keys: ["w"], cap: "W", text: "legend.key.week" },
   { action: "month", keys: ["m"], cap: "M", text: "legend.key.month" },
   { action: "year", keys: ["y"], cap: "Y", text: "legend.key.year" },
   { action: "prev", keys: ["["], cap: "[", text: "legend.key.prev" },

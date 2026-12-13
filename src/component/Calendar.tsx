@@ -48,6 +48,8 @@ import IconButton from "./IconButton";
 import JumpToDate from "./JumpToDate";
 import Legend from "./Legend";
 import HolidayStats from "./HolidayStats";
+import WeekView from "./WeekView";
+import type { CalendarEvent } from "../event/types";
 import { holidayStats } from "../holiday/holidayStats";
 
 /** How long a date picked in the jump picker stays marked. */
@@ -80,7 +82,19 @@ const QUARTER_KEYS: TranslationKey[] = [
   "calendar.quarterCell4",
 ];
 
-type ViewMode = "month" | "year";
+type ViewMode = "week" | "month" | "year";
+
+/** What the previous / next arrows are called, by what one step moves. */
+const PREV_KEY: Record<ViewMode, TranslationKey> = {
+  week: "calendar.prevWeek",
+  month: "calendar.prevMonth",
+  year: "calendar.prevYear",
+};
+const NEXT_KEY: Record<ViewMode, TranslationKey> = {
+  week: "calendar.nextWeek",
+  month: "calendar.nextMonth",
+  year: "calendar.nextYear",
+};
 
 /**
  * The dot size lands as a class on the calendar root, and styles.css turns it
@@ -159,6 +173,8 @@ export interface CalendarProps {
   ) => void;
   isNoteTypeEnabled: (type: NoteType) => boolean;
   onOpenSettings: () => void;
+  /** Opens an entry for editing: what clicking it in the day panel does. */
+  onEditEvent: (event: CalendarEvent) => void;
   /** Opens the quick-add dialog with the clicked day already filled in. */
   onAddEvent: (date: Moment) => void;
   /** Alt-click on a day: create its note without opening it. */
@@ -183,6 +199,7 @@ const Calendar: React.FC<CalendarProps> = ({
   onHoverPreview,
   isNoteTypeEnabled,
   onOpenSettings,
+  onEditEvent,
   onAddEvent,
   onCreateQuietly,
   onShowEventList,
@@ -266,7 +283,7 @@ const Calendar: React.FC<CalendarProps> = ({
   useEffect(() => {
     const before = shownBefore.current;
     shownBefore.current = { anchor: view.anchor, mode: view.mode };
-    const turn = pageTurn(before, shownBefore.current);
+    const turn = pageTurn(before, shownBefore.current, firstDow);
     if (!turn) return;
     setSlide(turn);
     setSlideTick((tick) => tick + 1);
@@ -298,9 +315,14 @@ const Calendar: React.FC<CalendarProps> = ({
   }, [focusIso, anchor, mode]);
 
   /** Move the keyboard focus to a day, paging the grid when it leaves the month. */
-  const moveFocus = (next: Moment, unit: "month" | "year" = "month"): void => {
+  const moveFocus = (next: Moment, unit: ViewMode = "month"): void => {
     keyboardMove.current = true;
-    if (!next.isSame(anchor, unit)) setAnchor(next.clone());
+    const left =
+      unit === "week"
+        ? gridStartIso(next.format("YYYY-MM-DD"), firstDow) !==
+          gridStartIso(anchor.format("YYYY-MM-DD"), firstDow)
+        : !next.isSame(anchor, unit);
+    if (left) setAnchor(next.clone());
     setFocusIso(next.format("YYYY-MM-DD"));
   };
 
@@ -320,6 +342,22 @@ const Calendar: React.FC<CalendarProps> = ({
     if (!go) return false;
     event.preventDefault();
     moveFocus(go());
+    return true;
+  };
+
+  /** The week view's headings form one column: Up / Down move a day, PageUp / PageDown a week. */
+  const weekKey = (event: React.KeyboardEvent, date: Moment): boolean => {
+    const step: Record<string, () => Moment> = {
+      ArrowUp: () => date.clone().subtract(1, "day"),
+      ArrowDown: () => date.clone().add(1, "day"),
+      PageUp: () => date.clone().subtract(1, "week"),
+      PageDown: () => date.clone().add(1, "week"),
+      Home: () => today.clone(),
+    };
+    const go = step[event.key];
+    if (!go) return false;
+    event.preventDefault();
+    moveFocus(go(), "week");
     return true;
   };
 
@@ -358,7 +396,7 @@ const Calendar: React.FC<CalendarProps> = ({
       ?.focus();
   }, []);
 
-  const shift = (direction: 1 | -1, unit: "month" | "year") =>
+  const shift = (direction: 1 | -1, unit: "week" | "month" | "year") =>
     setAnchor((current) => current.clone().add(direction, unit));
 
   // Wheel and trackpad paging over the grid. The listener is attached by hand
@@ -370,7 +408,7 @@ const Calendar: React.FC<CalendarProps> = ({
   const verticalWheelRef = useRef(verticalWheel);
   verticalWheelRef.current = verticalWheel;
   const turnPageRef = useRef<(step: 1 | -1) => void>(() => undefined);
-  turnPageRef.current = (step) => shift(step, mode === "year" ? "year" : "month");
+  turnPageRef.current = (step) => shift(step, mode);
   const wheelNav = useMemo(() => createWheelNavigator(() => verticalWheelRef.current), []);
   useEffect(() => {
     const el = bodyRef.current;
@@ -547,8 +585,21 @@ const Calendar: React.FC<CalendarProps> = ({
 
   // Entries and inline marks bucketed by day once per repaint, so a cell does
   // a lookup instead of filtering the whole list
-  const gridFirstIso = gridIsos[0];
-  const gridLastIso = gridIsos[gridIsos.length - 1];
+  // The week view shows seven days of its own, wherever the month grid would be
+  const weekFirstIso = gridStartIso(anchor.format("YYYY-MM-DD"), firstDow);
+  const weekDays = useMemo(() => {
+    const first = moment(weekFirstIso, "YYYY-MM-DD");
+    return Array.from({ length: DAYS_IN_WEEK }, (_, offset) => first.clone().add(offset, "day"));
+  }, [weekFirstIso]);
+  const weekIsos = weekDays.map((d) => d.format("YYYY-MM-DD"));
+  const rovingWeekIso =
+    focusIso && weekIsos.includes(focusIso)
+      ? focusIso
+      : weekIsos.includes(todayIsoForGrid)
+        ? todayIsoForGrid
+        : weekIsos[0];
+  const gridFirstIso = mode === "week" ? weekFirstIso : gridIsos[0];
+  const gridLastIso = mode === "week" ? weekDays[DAYS_IN_WEEK - 1].format("YYYY-MM-DD") : gridIsos[gridIsos.length - 1];
   const eventsByDay = useMemo(
     () => indexByRange(events, gridFirstIso, gridLastIso),
     [events, gridFirstIso, gridLastIso]
@@ -741,14 +792,31 @@ const Calendar: React.FC<CalendarProps> = ({
     [anchor, notes, cellHandlers]
   );
 
-  const titleParts: Array<[NoteType, string]> = [
-    [NoteType.YEARLY, anchor.format(t("calendar.headerYearFormat"))],
-    [NoteType.MONTHLY, anchor.format(t("calendar.headerMonthFormat"))],
-    [NoteType.QUARTERLY, t("calendar.headerQuarter", { quarter: anchor.format("Q") })],
-  ];
+  const titleParts: Array<[NoteType, string]> =
+    mode === "week"
+      ? [
+          // One piece: the week's dates, which open the weekly note. It names
+          // the week by its Monday, like the week column does.
+          [
+            NoteType.WEEKLY,
+            t("calendar.weekRange", {
+              from: weekDays[0].format("YYYY/M/D"),
+              to: weekDays[DAYS_IN_WEEK - 1].format(
+                weekDays[0].year() === weekDays[DAYS_IN_WEEK - 1].year() ? "M/D" : "YYYY/M/D"
+              ),
+            }),
+          ],
+        ]
+      : [
+          [NoteType.YEARLY, anchor.format(t("calendar.headerYearFormat"))],
+          [NoteType.MONTHLY, anchor.format(t("calendar.headerMonthFormat"))],
+          [NoteType.QUARTERLY, t("calendar.headerQuarter", { quarter: anchor.format("Q") })],
+        ];
+  const weekMonday = weekDays[mondayColumn(firstDow)];
 
   /**
-   * "Today" brings the grid back to today's month, in the month view, and
+   * "Today" brings the grid back to today's month (today's week, in the week
+   * view), and
    * selects and flashes today's cell. Moving the anchor alone did nothing
    * visible while today's month or year was already on screen, which read as
    * a dead button — so the click always ends on today's cell. It does not
@@ -758,7 +826,8 @@ const Calendar: React.FC<CalendarProps> = ({
   const goToToday = (): void => {
     const iso = today.format("YYYY-MM-DD");
     setAnchor(today);
-    setMode("month");
+    // The year view zooms in to the month; the week view stays a week
+    if (mode !== "week") setMode("month");
     selectDate(iso);
     setFlashIso(iso);
   };
@@ -793,6 +862,7 @@ const Calendar: React.FC<CalendarProps> = ({
       case "add":
         onAddEvent(focused);
         break;
+      case "week":
       case "month":
       case "year":
         keepFocus(focusedIso);
@@ -802,6 +872,7 @@ const Calendar: React.FC<CalendarProps> = ({
       case "next": {
         const direction = action === "next" ? 1 : -1;
         if (mode === "year") moveFocus(focused.clone().startOf("month").add(direction, "year"), "year");
+        else if (mode === "week") moveFocus(focused.clone().add(direction, "week"), "week");
         else moveFocus(focused.clone().add(direction, "month"));
         break;
       }
@@ -815,7 +886,10 @@ const Calendar: React.FC<CalendarProps> = ({
   };
 
   // Paged away from today: the Today button stands out until the grid is back
-  const awayFromToday = !anchor.isSame(today, mode === "month" ? "month" : "year");
+  const awayFromToday =
+    mode === "week"
+      ? weekFirstIso !== gridStartIso(todayIso, firstDow)
+      : !anchor.isSame(today, mode === "month" ? "month" : "year");
 
   const gridClass = classNames("otc-grid", {
     "is-slide-next": slide === "next",
@@ -825,6 +899,7 @@ const Calendar: React.FC<CalendarProps> = ({
   });
 
   const modeButtons: Array<[string, string, () => void, boolean]> = [
+    ["week", t("calendar.modeWeek"), () => setMode("week"), mode === "week"],
     ["month", t("calendar.modeMonth"), () => setMode("month"), mode === "month"],
     ["year", t("calendar.modeYear"), () => setMode("year"), mode === "year"],
   ];
@@ -916,20 +991,29 @@ const Calendar: React.FC<CalendarProps> = ({
             {titleParts.map(([type, label]) => {
               // The header pieces go through the same enablement check as the
               // cells, so a disabled granularity behaves identically here
-              const { disabled, ...handlers } = cellHandlers(anchor, type);
+              const { disabled, ...handlers } = cellHandlers(
+                type === NoteType.WEEKLY ? weekMonday : anchor,
+                type
+              );
               return (
                 <span
                   key={type}
                   className={classNames("otc-title-item", {
                     "is-disabled": disabled,
-                    "has-note": noteExists(anchor, type, notes[type]),
+                    "has-note": noteExists(type === NoteType.WEEKLY ? weekMonday : anchor, type, notes[type]),
                     // The open note is this year's, month's or quarter's
                     "is-active-note":
                       activeNote.type === type &&
                       !!activeNote.iso &&
                       anchor.isSame(
                         activeNote.iso,
-                        type === NoteType.YEARLY ? "year" : type === NoteType.QUARTERLY ? "quarter" : "month"
+                        type === NoteType.YEARLY
+                          ? "year"
+                          : type === NoteType.QUARTERLY
+                            ? "quarter"
+                            : type === NoteType.WEEKLY
+                              ? "week"
+                              : "month"
                       ),
                   })}
                   {...handlers}
@@ -939,7 +1023,9 @@ const Calendar: React.FC<CalendarProps> = ({
               );
             })}
           </div>
-          <div className="otc-title-lunar">{formatLabel(anchor)}</div>
+          <div className="otc-title-lunar">
+            {mode === "week" ? t("calendar.weekTitle", { week: weekMonday.week() }) : formatLabel(anchor)}
+          </div>
         </div>
         <div className="otc-toolbar-right">
           {(barButtons.length > 0 || menuButtons.length > 0) && (
@@ -979,9 +1065,9 @@ const Calendar: React.FC<CalendarProps> = ({
           <div className="otc-nav-group" role="group">
             <IconButton
               icon="chevron-left"
-              label={t("calendar.prevMonth")}
+              label={t(PREV_KEY[mode])}
               className="otc-nav-button"
-              onClick={() => shift(-1, mode === "year" ? "year" : "month")}
+              onClick={() => shift(-1, mode)}
             />
             <button
               type="button"
@@ -996,9 +1082,9 @@ const Calendar: React.FC<CalendarProps> = ({
             </button>
             <IconButton
               icon="chevron-right"
-              label={t("calendar.nextMonth")}
+              label={t(NEXT_KEY[mode])}
               className="otc-nav-button"
-              onClick={() => shift(1, mode === "year" ? "year" : "month")}
+              onClick={() => shift(1, mode)}
             />
           </div>
           <div className="otc-modes" role="group">
@@ -1038,10 +1124,10 @@ const Calendar: React.FC<CalendarProps> = ({
         ref={bodyRef}
         onKeyDown={gridKeyDown}
         className={classNames("otc-body", {
-          "no-week-column": mode === "month" && !showWeekColumn,
+          "no-week-column": mode === "week" || (mode === "month" && !showWeekColumn),
         })}
       >
-        {mode === "month" ? (
+        {mode === "week" ? null : mode === "month" ? (
           showWeekColumn && (
             <div className="otc-side">
               <div className="otc-side-head">{t("calendar.weekColumnHeader")}</div>
@@ -1051,7 +1137,27 @@ const Calendar: React.FC<CalendarProps> = ({
         ) : (
           <div className="otc-side otc-side-quarters">{quarterColumn}</div>
         )}
-        {mode === "month" ? (
+        {mode === "week" ? (
+          <WeekView
+            className={gridClass}
+            days={weekDays}
+            todayIso={todayIso}
+            selectedIso={selectedIso}
+            rovingIso={rovingWeekIso}
+            flashIso={flashIso}
+            overrides={holidayOverrides}
+            eventsByDay={eventsByDay}
+            taskStats={taskProgress ? taskStats : undefined}
+            hasNote={(date) => !!noteExists(date, NoteType.DAILY, notes[NoteType.DAILY])}
+            handlers={(date) => {
+              const { disabled: _disabled, ...handlers } = cellHandlers(date, NoteType.DAILY);
+              return handlers;
+            }}
+            rowKey={weekKey}
+            onEditEvent={onEditEvent}
+            labelPrefix={labelPrefix}
+          />
+        ) : mode === "month" ? (
           <div className={gridClass}>
             <div className="otc-weekdays">
               {weekdayNames.map((name) => (
@@ -1070,7 +1176,7 @@ const Calendar: React.FC<CalendarProps> = ({
       </div>
 
       <HolidayStats
-        mode={mode}
+        mode={mode === "week" ? "month" : mode}
         anchor={anchor}
         overrides={holidayOverrides}
         onSaveSettings={onSaveSettings}
