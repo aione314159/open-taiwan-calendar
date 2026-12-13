@@ -32,6 +32,8 @@ export interface DayPanelActions {
   /** A row was clicked: show the entry's info card beside it. */
   onOpenEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
   onOpenLine: (file: TFile, line: number) => void;
+  /** Tick a to-do off in its note; false when the line no longer matches and nothing was written. */
+  onCompleteTask: (file: TFile, line: number, text: string) => Promise<boolean>;
   /** Add an entry from a typed sentence on this day; true when it was written. */
   onQuickAdd: (sentence: string, day: string) => Promise<boolean>;
   /** Open the full dialog with the typed sentence and the day filled in. */
@@ -60,6 +62,8 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
   const sections = useEventSections((state) => state);
   const [sentence, setSentence] = useState("");
   const [busy, setBusy] = useState(false);
+  // Bumped to re-read the note when a tick found it changed underneath the panel
+  const [reload, setReload] = useState(0);
   const [tasks, setTasks] = useState<Array<{ line: number; text: string; section: string | null }>>([]);
 
   const date = moment(day, "YYYY-MM-DD");
@@ -91,7 +95,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
     return () => {
       cancelled = true;
     };
-  }, [file?.path, counts?.open, counts?.done, show]);
+  }, [file?.path, counts?.open, counts?.done, show, reload]);
 
   if (!show) return null;
 
@@ -195,16 +199,30 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
             <>
               <div className="otc-upcoming-date">{t("dayPanel.openTasks", { count: tasks.length })}</div>
               {tasks.slice(0, MAX_TASKS).map((task) => (
-                <button
-                  key={task.line}
-                  type="button"
-                  className="otc-upcoming-row"
-                  onClick={() => file && actions.onOpenLine(file, task.line)}
-                >
-                  <span className="otc-day-panel-box" aria-hidden="true" />
-                  <TruncatedText className="otc-upcoming-title" text={task.text} />
+                <div key={task.line} className="otc-upcoming-row is-task">
+                  <input
+                    type="checkbox"
+                    className="otc-day-panel-check"
+                    checked={false}
+                    aria-label={t("dayPanel.markTaskDone", { text: task.text })}
+                    onChange={() => {
+                      if (!file) return;
+                      // The row leaves on its own once the note's cache catches
+                      // up; a refused tick (note changed) re-reads right away
+                      void actions.onCompleteTask(file, task.line, task.text).then((written) => {
+                        if (!written) setReload((n) => n + 1);
+                      });
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="otc-task-open"
+                    onClick={() => file && actions.onOpenLine(file, task.line)}
+                  >
+                    <TruncatedText className="otc-upcoming-title" text={task.text} />
+                  </button>
                   <SectionTag section={task.section} />
-                </button>
+                </div>
               ))}
               {tasks.length > MAX_TASKS && (
                 <div className="otc-upcoming-empty">
