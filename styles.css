@@ -1749,12 +1749,6 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   line-height: 16px;
 }
 
-.otc-month {
-  width: 108px;
-  max-width: 100%;
-  padding: 5px 0;
-}
-
 .otc-day-number {
   font-size: 16px;
   line-height: 18px;
@@ -2008,10 +2002,6 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   font-size: 12px;
 }
 
-.otc-compact .otc-month {
-  width: 92px;
-}
-
 .otc-compact .otc-title-row {
   font-size: 15px;
 }
@@ -2127,14 +2117,10 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   content: none;
 }
 
-/* Year view: the long-weekend count under each month. Room is left along the
-   bottom edge for the event dot, the same way a day cell leaves it. */
-.otc-month {
-  padding-bottom: calc(var(--otc-dot-size) + 6px);
-}
-
+/* Year view: the long-weekend count beside each month's heading */
 .otc-month-long-weekends {
-  font-size: 11px;
+  flex: 0 0 auto;
+  font-size: 10px;
   line-height: 14px;
   color: var(--otc-text-red);
   white-space: nowrap;
@@ -2195,19 +2181,6 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   color: var(--text-muted);
 }
 
-/* Year view: a month with anything in it gets a dot, since a month cell has no
-   room for a band and the year view is for navigating rather than reading */
-.otc-month.has-event::after {
-  content: "";
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: var(--otc-dot-size);
-  height: var(--otc-dot-size);
-  border-radius: 50%;
-  background: var(--text-accent);
-}
 
 /* ---------- reminder dialog */
 .otc-reminder-list {
@@ -4007,4 +3980,111 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 
 .otc-compact .otc-week-item {
   font-size: 12px;
+}
+
+/* ============================================================
+   Year view: twelve mini months. The heading is the old month cell (note,
+   context menu, tab stop); under it the month's numbers, with today as a filled
+   circle, days off in red, make-up workdays bold and underlined, and a wash
+   behind days that have entries.
+   ============================================================ */
+.otc-calendar {
+  --otc-mini-row: 17px;
+}
+
+.otc-compact {
+  --otc-mini-row: 15px;
+}
+
+.otc-grid-months {
+  gap: 6px 4px;
+  align-content: start;
+  justify-items: stretch;
+}
+
+.otc-mini-month {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 2px 3px;
+}
+
+.otc-month {
+  box-sizing: border-box;
+  flex-direction: row;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  width: 100%;
+  padding: 2px 3px;
+  font-size: 12px;
+  line-height: 16px;
+  text-align: left;
+}
+
+.otc-month-name {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The note dot sits at the heading's right edge, clear of the numbers below */
+.otc-month.has-note::after {
+  left: auto;
+  right: 1px;
+  top: 1px;
+  bottom: auto;
+  transform: none;
+}
+
+.otc-mini-days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: repeat(6, var(--otc-mini-row));
+  margin-top: 2px;
+}
+
+.otc-mini-day {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--otc-mini-row) - 1px);
+  border-radius: var(--otc-radius-control);
+  font-size: 10px;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-normal);
+  cursor: pointer;
+}
+
+.otc-mini-day:hover {
+  background: var(--nav-item-background-hover);
+}
+
+.otc-mini-day.is-holiday {
+  color: var(--otc-text-red);
+}
+
+.otc-mini-day.is-workday {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.otc-mini-day.has-event {
+  background: color-mix(in srgb, var(--interactive-accent) 22%, transparent);
+}
+
+.otc-mini-day.is-selected {
+  box-shadow: inset 0 0 0 1px var(--interactive-accent);
+}
+
+/* Today: the filled circle of the month grid, same colour pair as its badge */
+.otc-mini-day.is-today {
+  justify-self: center;
+  width: calc(var(--otc-mini-row) - 1px);
+  border-radius: 50%;
+  background: var(--otc-badge-bg-blue);
+  color: var(--otc-on-badge, #fff);
+  font-weight: 600;
 }
