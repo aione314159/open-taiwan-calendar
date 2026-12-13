@@ -493,7 +493,7 @@ export const en = {
   "upcoming.inDays": "In {count} d",
   "upcoming.yesterday": "Yesterday",
   "upcoming.daysAgo": "{count} d ago",
-  "upcoming.past": "Past ({count})",
+  "upcoming.pastTitle": "Past",
   "upcoming.unhandled": "Not handled",
   "settings.upcomingName": "Show what is coming up",
   "settings.upcomingDesc": "List the reminders and events still ahead in the year the calendar shows, with that year's past ones folded under them.",
