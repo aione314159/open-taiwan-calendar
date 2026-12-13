@@ -532,6 +532,8 @@ export const en = {
   "settings.gridRowsAuto": "By month",
   "settings.showOutsideDaysName": "Show neighbouring months’ dates",
   "settings.showOutsideDaysDesc": "The faded dates before the 1st and after the last day. Off leaves those cells blank, not clickable and skipped by the keyboard; the grid layout does not change.",
+  "settings.wheelNavName": "Change month with the vertical wheel",
+  "settings.wheelNavDesc": "Scrolling the wheel over the month grid turns the page. Off by default so the sidebar can still scroll. Sideways two-finger swipes and Shift plus the wheel always work.",
   "settings.systemStatusName": "Desktop notification permission",
   "settings.systemGranted": "Allowed. Use the button to send a test notification.",
   "settings.systemDefault": "Not decided yet. Turning on desktop notifications, or the button, asks for it.",

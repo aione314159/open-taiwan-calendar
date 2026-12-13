@@ -121,6 +121,12 @@ export interface AppearanceSetting {
    * aligned), inert and out of the keyboard's way.
    */
   showOutsideDays: boolean;
+  /**
+   * Whether a plain vertical wheel over the month grid turns the page. Off by
+   * default so the sidebar can still be scrolled past the grid; sideways swipes
+   * and Shift plus the wheel turn pages whatever this says.
+   */
+  wheelNavigation: boolean;
   /** Whether a day's note dot shows if its to-dos are all done. */
   taskProgress: boolean;
   /** Whether opening another month's daily note pages the calendar to it. */
@@ -312,6 +318,7 @@ export const defaultSetting: PluginSetting = {
     weekStart: "monday",
     gridRows: "fixed",
     showOutsideDays: true,
+    wheelNavigation: false,
     taskProgress: true,
     followActiveNote: true,
     dayPanel: true,

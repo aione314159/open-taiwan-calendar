@@ -478,6 +478,8 @@ export const zhTW: Partial<Record<TranslationKey, string>> = {
   "settings.gridRowsAuto": "依月份",
   "settings.showOutsideDaysName": "顯示鄰月日期",
   "settings.showOutsideDaysDesc": "本月 1 號之前與月底之後的淡色日期。關閉時那些格子留白、不可點，鍵盤也不會停在上面；格線對齊不變。",
+  "settings.wheelNavName": "在月曆上直向滾輪換月",
+  "settings.wheelNavDesc": "滑鼠滾輪滾過月曆格線時翻頁。預設關閉，讓側欄仍能捲動；觸控板橫向兩指滑動與按住 Shift 加滾輪不論此設定都有效。",
   "settings.systemStatusName": "系統通知權限",
   "settings.systemGranted": "已允許。可按按鈕送出測試通知。",
   "settings.systemDefault": "尚未決定。開啟系統桌面通知或按下按鈕時會詢問。",

@@ -32,6 +32,7 @@ import { useNotes } from "../state/notes";
 import type { NoteIndex } from "../state/notes";
 import { DotSize, LayoutMode, useSetting } from "../state/settings";
 import { pageTurn } from "../util/pageTurn";
+import { createWheelNavigator } from "../util/wheelNav";
 import { gridRowCount, gridStartIso, mondayColumn } from "../util/weekGrid";
 import type { PageTurn } from "../util/pageTurn";
 import { uiStyleClasses } from "../util/uiStyle";
@@ -200,6 +201,7 @@ const Calendar: React.FC<CalendarProps> = ({
   const lastDow = (firstDow + 6) % DAYS_IN_WEEK;
   const fixedRows = useSetting((state) => state.appearance.gridRows) !== "auto";
   const showOutsideDays = useSetting((state) => state.appearance.showOutsideDays) !== false;
+  const verticalWheel = useSetting((state) => state.appearance.wheelNavigation) === true;
   // A column of numbers that cannot be clicked is only noise, so "auto" shows
   // it only while weekly notes are on
   const showWeekColumn =
@@ -352,6 +354,36 @@ const Calendar: React.FC<CalendarProps> = ({
 
   const shift = (direction: 1 | -1, unit: "month" | "year") =>
     setAnchor((current) => current.clone().add(direction, unit));
+
+  // Wheel and trackpad paging over the grid. The listener is attached by hand
+  // because React registers wheel handlers as passive, and a swipe that turns
+  // the page has to cancel the scroll it would otherwise cause. A plain
+  // vertical wheel is not cancelled unless the setting is on, so the sidebar
+  // keeps scrolling.
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const verticalWheelRef = useRef(verticalWheel);
+  verticalWheelRef.current = verticalWheel;
+  const turnPageRef = useRef<(step: 1 | -1) => void>(() => undefined);
+  turnPageRef.current = (step) => shift(step, mode === "year" ? "year" : "month");
+  const wheelNav = useMemo(() => createWheelNavigator(() => verticalWheelRef.current), []);
+  useEffect(() => {
+    const el = bodyRef.current;
+    if (!el) return;
+    const onWheel = (event: WheelEvent): void => {
+      const { consumed, step } = wheelNav.feed({
+        deltaX: event.deltaX,
+        deltaY: event.deltaY,
+        deltaMode: event.deltaMode,
+        shiftKey: event.shiftKey,
+        time: event.timeStamp,
+      });
+      if (!consumed) return;
+      event.preventDefault();
+      if (step !== 0) turnPageRef.current(step);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [wheelNav]);
 
   /**
    * The event handlers for one granularity's cell.
@@ -917,6 +949,7 @@ const Calendar: React.FC<CalendarProps> = ({
       </div>
 
       <div
+        ref={bodyRef}
         className={classNames("otc-body", {
           "no-week-column": mode === "month" && !showWeekColumn,
         })}
