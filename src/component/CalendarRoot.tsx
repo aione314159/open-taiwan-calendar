@@ -11,6 +11,7 @@ import { toggleListPanel } from "../state/view";
 import DayPanel from "./DayPanel";
 import { moment } from "src/util/moment";
 import { createNoteWithoutOpening, openOrCreateNote } from "../note/noteOps";
+import { completeTask } from "../note/taskToggle";
 import { showNoteContextMenu, triggerHoverPreview } from "../note/noteMenu";
 import { granularityEnabled } from "../note/periodicNotes";
 import { openPluginSettings } from "../util/pluginSettings";
@@ -47,6 +48,7 @@ export const mountDayPanelRoot = (app: App, container: Element): Root => {
       onQuickAddMore={(sentence, day) =>
         openQuickAddEvent(app, { date: day, ...(sentence.trim() ? { sentence, fallbackDate: day } : {}) })
       }
+      onCompleteTask={(file, line, text) => completeTask(app, file, line, text)}
       onCreateNote={(day) =>
         void openOrCreateNote(moment(day, "YYYY-MM-DD"), NoteType.DAILY, readNotes(NoteType.DAILY), app)
       }

@@ -674,6 +674,9 @@ export const en = {
   "dayPanel.addLabel": "Add an entry to {date}",
   "dayPanel.addMore": "More options",
   "notice.titleOnDate": "{title} on {date}",
+  "notice.taskDone": "Done: {text}",
+  "notice.taskChanged": "That to-do changed in the note, so nothing was written. The list was refreshed.",
+  "dayPanel.markTaskDone": "Mark done: {text}",
 } as const;
 
 export type TranslationKey = keyof typeof en;

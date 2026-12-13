@@ -620,4 +620,7 @@ export const zhTW: Partial<Record<TranslationKey, string>> = {
   "dayPanel.addLabel": "新增項目到 {date}",
   "dayPanel.addMore": "更多選項",
   "notice.titleOnDate": "{title}（{date}）",
+  "notice.taskDone": "已完成：{text}",
+  "notice.taskChanged": "筆記中的這個待辦已經變動，沒有寫入。清單已重新整理。",
+  "dayPanel.markTaskDone": "標記完成：{text}",
 };
