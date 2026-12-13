@@ -7,6 +7,7 @@ import { diffDays } from "./dateMath";
 import { MAX_EVENT_DAYS } from "./noteStore";
 import { parseOffsets } from "./offsets";
 import { parseNaturalLanguage } from "./parseNaturalLanguage";
+import { REPEAT_FREQS } from "./types";
 import { EVENT_TITLE_MAX_LENGTH, sanitizeEvent, sanitizeTitle, toIsoDate } from "./sanitize";
 import type { QuickAddPreset } from "../view/QuickAddEventModal";
 
@@ -55,6 +56,7 @@ export const parseProtocolParams = (params: Params, today: string): Parsed => {
       preset.startTime = parsed.time;
     }
     if (parsed.offsets) preset.offsets = parsed.offsets;
+    if (parsed.repeat) preset.repeat = parsed.repeat;
   }
   if (params.title !== undefined) preset.title = params.title;
   if (preset.title !== undefined) {
@@ -93,6 +95,16 @@ export const parseProtocolParams = (params: Params, today: string): Parsed => {
     if (!TIME_PATTERN.test(value)) return bad(key);
     preset[key] = value;
   }
+  if (params.repeat !== undefined) {
+    const freq = REPEAT_FREQS.find((f) => f === params.repeat);
+    if (!freq) return bad("repeat");
+    preset.repeat = freq;
+  }
+  if (params.repeatUntil !== undefined) {
+    const until = toIsoDate(params.repeatUntil);
+    if (!until || until < start) return bad("repeatUntil");
+    preset.repeatUntil = until;
+  }
   if (params.offsets !== undefined) {
     const offsets = parseOffsets(params.offsets);
     if (!offsets) return bad("offsets");
@@ -119,6 +131,7 @@ const saveDirectly = async (app: App, preset: QuickAddPreset, today: string): Pr
     end: preset.end ?? start,
     ...(preset.startTime ? { startTime: preset.startTime } : {}),
     ...(preset.endTime ? { endTime: preset.endTime } : {}),
+    ...(preset.repeat ? { repeat: preset.repeat, repeatUntil: preset.repeatUntil } : {}),
     color:
       preset.color ?? (remind ? eventDefaults.reminderColor : eventDefaults.eventColor),
     ...(remind

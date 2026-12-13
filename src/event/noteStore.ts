@@ -113,9 +113,10 @@ export const collectEvents = (
       // wrong for the same entry seen in the second note of its range
       const id = (raw as { id?: unknown })?.id;
       if (typeof id === "string" && byId.has(id)) continue;
-      const { event, reason, timeIgnored } = inspectEvent(raw, seenIds, fallback);
+      const { event, reason, timeIgnored, repeatIgnored } = inspectEvent(raw, seenIds, fallback);
       if (reason) problems.push({ path: file.path, index, reason });
       if (timeIgnored) problems.push({ path: file.path, index, reason: "timeIgnored" });
+      if (repeatIgnored) problems.push({ path: file.path, index, reason: "repeatIgnored" });
       if (event) byId.set(event.id, event);
     }
   }

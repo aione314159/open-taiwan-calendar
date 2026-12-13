@@ -66,7 +66,7 @@ export const entryTooltipLines = (
         ? ""
         : `（${t("event.dateRange", { start: shortDate(event.start), end: shortDate(event.end) })}）`;
     const clock = event.startTime ? `${formatEventTime(event)} ` : "";
-    const line = `${event.reminder ? "🔔 " : "• "}${clock}${event.title}${range}`;
+    const line = `${event.reminder ? "🔔 " : "• "}${event.repeat ? "↻ " : ""}${clock}${event.title}${range}`;
     return findDuplicates(event, inline, ignoredDuplicates).length > 0
       ? t("duplicate.tooltipLine", { line })
       : line;
@@ -113,7 +113,7 @@ const EventBars: React.FC<{
       {inline.length > 0 && <span className="otc-event-dot is-inline" />}
       {shown.map((event) => (
         <span
-          key={event.id}
+          key={`${event.id}@${event.start}`}
           className={classNames("otc-event-dot", {
             "is-done": event.done,
             // A plain event is a short bar, a reminder a round dot: the kind

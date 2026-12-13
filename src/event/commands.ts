@@ -117,6 +117,7 @@ export const addEventFromSentence = async (
     start,
     end,
     ...(parsed.time ? { startTime: parsed.time } : {}),
+    ...(parsed.repeat ? { repeat: parsed.repeat } : {}),
     color: remind ? eventDefaults.reminderColor : eventDefaults.eventColor,
     ...(remind
       ? {
@@ -171,7 +172,9 @@ export const moveEventToDate = async (
   start: string
 ): Promise<void> => {
   const previous = findEvent(id);
-  if (!previous || previous.start === start) return;
+  // A series is not moved by dropping one occurrence: that would be a
+  // single-occurrence exception, which series do not support
+  if (!previous || previous.repeat || previous.start === start) return;
   const edited = shiftedTo(previous, start);
   const result = await moveEvent(app, previous, edited);
   settle(app);
@@ -211,7 +214,18 @@ export const setEventDone = async (
   event: CalendarEvent,
   done: boolean
 ): Promise<void> => {
-  await upsertEvent(app, { ...event, done }, event);
+  const series = event.repeat ? findEvent(event.id) : undefined;
+  if (series?.repeat) {
+    // One occurrence of a series: recorded by its date on the series entry, so
+    // the others stay as they were
+    const dates = new Set(series.doneDates ?? []);
+    if (done) dates.add(event.start);
+    else dates.delete(event.start);
+    const { doneDates: _before, ...rest } = series;
+    await upsertEvent(app, { ...rest, ...(dates.size > 0 ? { doneDates: [...dates].sort() } : {}) }, series);
+  } else {
+    await upsertEvent(app, { ...event, done }, event);
+  }
   settle(app);
   new Notice(
     t(done ? "notice.eventDone" : "notice.eventUndone", { title: event.title })
@@ -297,7 +311,10 @@ export const openQuickAddEvent = (
  * field is identical, and the natural-language box is as useful for changing a
  * date as for setting one.
  */
-export const openEditEvent = (app: App, event: CalendarEvent): void => {
+export const openEditEvent = (app: App, occurrence: CalendarEvent): void => {
+  // An occurrence of a series edits the series: the dialog opens on the entry
+  // that starts it, which is the one stored in the notes
+  const event = findEvent(occurrence.id) ?? occurrence;
   new QuickAddEventModal(
     app,
     (edited) => void commitEventEdit(app, event, edited),

@@ -70,11 +70,16 @@ export const clearDropRange = (root: ParentNode): void => {
 export const dragRootOf = (el: HTMLElement): ParentNode =>
   el.closest(".otc-calendar") ?? el.ownerDocument;
 
-/** Props that make a row or chip a drag source for its entry. */
+/**
+ * Props that make a row or chip a drag source for its entry.
+ *
+ * Not for an occurrence of a repeating entry: moving one would have to move
+ * the whole series, which dropping on a date does not say.
+ */
 export const dragSourceProps = (
   event: CalendarEvent
 ): {
-  draggable: true;
+  draggable: boolean;
   onDragStart: (e: React.DragEvent<HTMLElement>) => void;
   onDragEnd: (e: React.DragEvent<HTMLElement>) => void;
 } => ({

@@ -1,5 +1,6 @@
 import { addDays } from "./dateMath";
 import { phaseOf } from "./phase";
+import { expandEvents } from "./recurrence";
 import type { CalendarEvent } from "./types";
 
 /** How far ahead the "coming up" list reaches. */
@@ -58,7 +59,16 @@ export const selectUpcoming = (
 
   const pool: CalendarEvent[] = [];
   const past: CalendarEvent[] = [];
+  // A series lists its occurrences from today on (or from the grid's first day
+  // for a later year); the finished fold does not list every past occurrence
+  // of a weekly entry. Ordinary entries pass through unchanged.
+  const listFrom = first > today ? first : today;
+  const expanded: CalendarEvent[] = [];
   for (const event of events) {
+    if (event.repeat) expanded.push(...expandEvents([event], listFrom, poolEnd));
+    else expanded.push(event);
+  }
+  for (const event of expanded) {
     if (event.end < first || event.start > poolEnd) continue;
     // The finished fold is the year's alone; a window reaching into the next
     // year only adds upcoming entries

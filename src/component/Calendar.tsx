@@ -14,6 +14,7 @@ import { isDarkMode } from "src/util/theme";
 import type { Moment } from "src/util/moment";
 import "moment/locale/zh-tw";
 import type { PaneType } from "obsidian";
+import { expandEvents } from "../event/recurrence";
 import { sortForDay, useEvents } from "../event/store";
 import { indexByDate, indexByRange, NO_ITEMS } from "../event/dayIndex";
 import { useInlineReminders } from "../event/inlineReminders";
@@ -616,7 +617,8 @@ const Calendar: React.FC<CalendarProps> = ({
   const gridFirstIso = mode === "week" ? weekFirstIso : gridIsos[0];
   const gridLastIso = mode === "week" ? weekDays[DAYS_IN_WEEK - 1].format("YYYY-MM-DD") : gridIsos[gridIsos.length - 1];
   const eventsByDay = useMemo(() => {
-    const index = indexByRange(events, gridFirstIso, gridLastIso);
+    // Series are expanded into their occurrences for the visible range only
+    const index = indexByRange(expandEvents(events, gridFirstIso, gridLastIso), gridFirstIso, gridLastIso);
     // All-day first, then by start time; entries with no times keep their order
     for (const [day, list] of index) index.set(day, sortForDay(list, day));
     return index;

@@ -24,6 +24,7 @@ import { SectionTag } from "./Upcoming";
 import TruncatedText from "./TruncatedText";
 import SectionHeader from "./SectionHeader";
 import { dragSourceProps } from "./eventDrag";
+import RepeatMark from "./RepeatMark";
 
 /** How many open to-dos the panel lists before saying "and N more". */
 const MAX_TASKS = 10;
@@ -136,7 +137,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
           ) : (
             dayEvents.map((event) => (
               <button
-                key={event.id}
+                key={`${event.id}@${event.start}`}
                 type="button"
                 className="otc-upcoming-row"
                 {...dragSourceProps(event)}
@@ -149,6 +150,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
                 <TruncatedText className="otc-upcoming-title" text={event.title} />
                 <SectionTag section={sections[event.id]} />
                 <span className="otc-upcoming-meta">
+                  {event.repeat && <RepeatMark rule={event.repeat} />}
                   {[formatEventTime(event), formatReminderSummary(event.reminder)].filter(Boolean).join(" · ")}
                 </span>
               </button>

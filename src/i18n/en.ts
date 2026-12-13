@@ -684,6 +684,21 @@ export const en = {
   "quickAdd.eventEndTime": "Ends at",
   "quickAdd.errorBadEventTime": "Start and end time must be HH:mm.",
   "quickAdd.errorEndTimeBeforeStart": "The end time is before the start time.",
+  "problem.repeatIgnored": "the repeat rule or done dates are not usable; the entry is treated as a one-off",
+  "popover.editSeries": "Edit series",
+  "popover.deleteSeries": "Delete series",
+  "repeat.none": "Does not repeat",
+  "repeat.weekly": "Weekly",
+  "repeat.monthly": "Monthly",
+  "repeat.yearly": "Yearly",
+  "repeat.summary": "Repeats: {freq}",
+  "repeat.summaryUntil": "Repeats: {freq}, until {until}",
+  "quickAdd.fieldRepeat": "Repeat",
+  "quickAdd.fieldRepeatUntil": "Repeat until",
+  "quickAdd.fieldRepeatUntilDesc": "Optional. Leave empty to repeat without an end.",
+  "quickAdd.repeatSeriesNote": "This entry repeats. Changes apply to the whole series, not to a single occurrence.",
+  "quickAdd.errorRepeatUntilBeforeStart": "The repeat end date is before the start date.",
+  "a11y.repeats": "repeats",
 } as const;
 
 export type TranslationKey = keyof typeof en;
