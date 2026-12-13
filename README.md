@@ -49,11 +49,20 @@ English · <a href="./README.zh-TW.md">繁體中文</a>
 - Optional QuickAdd integration, plus template tokens for the lunar date, the solar term and the festival name.
 - Dot size (small / medium / large) and hover preview are settings, alongside the normal / compact layout.
 - Traditional Chinese and English interface, following the Obsidian display language.
+- Export your entries to an `.ics` file (all-day and timed, with reminders and repeat rules) and import an `.ics` file with a preview, matching events by UID so importing twice never duplicates anything.
+- Show events from an `.ics` file in your vault, or from the macOS Calendar app, as a read-only layer beside your own entries; nothing from it is written into your notes.
 - No network access whatsoever. The holiday table ships with the plugin, and a CI step fails the release if any network call site appears in the bundle.
 
 ## Requirements
 
 Periodic notes come from either the core **Daily Notes** plugin or the community **Periodic Notes** plugin, so at least one of them has to be enabled. Weekly notes are also recognised from the **Calendar** plugin's settings. A granularity that no provider has enabled stays visible in the calendar but is not clickable, and says so on hover.
+
+## Privacy and permissions
+
+The plugin makes no network requests. Two optional features touch things outside the vault, and both are off until you turn them on:
+
+- **macOS Calendar app (read, macOS desktop only).** When you add the "macOS Calendar app" source under Settings > External calendars, the plugin starts the system tool `osascript` as a local subprocess to read the events of the calendars you tick in the Calendar app. macOS asks you to allow Obsidian to control Calendar, and you can revoke that at any time under System Settings > Privacy & Security > Automation. The data never leaves your computer, no network is used and no password is involved. The script the tool runs is fixed inside the plugin; calendar names are handed over as separate arguments and are never part of the script text. The source is neither shown nor loaded on Windows, Linux or mobile.
+- **`.ics` files.** Export and import read and write ordinary files inside your vault, and an external calendar file is only read.
 
 ## Usage
 

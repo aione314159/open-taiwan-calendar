@@ -19,3 +19,16 @@ export function useExternalEvents(): ExternalEvent[] {
 export function useExternalStatus(): Record<string, ExternalStatus> {
   return useStoreValue(externalStatusStore, (status) => status);
 }
+
+/** The calendars the macOS Calendar app reported, for the settings page to offer. */
+export interface MacCalendarList {
+  /** `idle` before the first ask; otherwise how the last ask ended. */
+  state: "idle" | "loading" | "ok" | "unauthorized" | "unavailable" | "unreadable";
+  names: string[];
+}
+
+export const macCalendarListStore = new Store<MacCalendarList>({ state: "idle", names: [] });
+
+export function useMacCalendarList(): MacCalendarList {
+  return useStoreValue(macCalendarListStore, (list) => list);
+}

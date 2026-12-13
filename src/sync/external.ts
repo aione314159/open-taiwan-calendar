@@ -129,3 +129,31 @@ export const externalOnDay = (events: readonly ExternalEvent[], day: string): Ex
 
 /** A stable key for lists and memo comparisons. */
 export const externalKey = (e: ExternalEvent): string => `${e.sourceId}|${e.uid}|${e.start}`;
+
+/** How many weeks either side of the shown month a bridge source reads. */
+export const RANGE_WEEKS = 6;
+
+/**
+ * The days a range-based source is asked for while a month is shown: the whole
+ * month plus a few weeks either side, which covers every cell of the grid and
+ * the next page turn in either direction.
+ */
+export const rangeAround = (anchor: string): ExternalRange => {
+  const [y, m] = anchor.split("-").map(Number);
+  const first = `${y}-${String(m).padStart(2, "0")}-01`;
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  const pad = RANGE_WEEKS * 7;
+  const shift = (iso: string, days: number): string => {
+    const d = new Date(`${iso}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+  };
+  return {
+    from: shift(first, -pad),
+    to: shift(`${y}-${String(m).padStart(2, "0")}-${String(last).padStart(2, "0")}`, pad),
+  };
+};
+
+/** Whether a loaded range already holds every day of the needed one. */
+export const covers = (loaded: ExternalRange | undefined, needed: ExternalRange): boolean =>
+  loaded !== undefined && loaded.from <= needed.from && needed.to <= loaded.to;

@@ -794,6 +794,17 @@ export const en = {
   "settings.externalStatusUnreadable": "Cannot read this file",
   "settings.externalStatusUnauthorized": "Not allowed to read",
   "settings.externalStatusUnavailable": "Not available",
+  "command.refreshExternal": "Refresh external calendars",
+  "settings.externalAddMac": "Add the macOS Calendar app",
+  "settings.externalAddMacDesc": "Reads the events of the Calendar app on this Mac, read-only. Needs your permission; no network is used.",
+  "settings.externalMacRowName": "macOS Calendar app",
+  "settings.externalMacConfirmTitle": "Read the macOS Calendar app?",
+  "settings.externalMacConfirmText": "The plugin will start the system tool osascript on this Mac to read the events of the Calendar app you choose. macOS will ask you to allow Obsidian to control Calendar. The data stays on this computer, nothing is sent over the network and no password is involved.",
+  "settings.externalMacConfirmCta": "Allow and continue",
+  "settings.externalMacCalendars": "Calendars to show",
+  "settings.externalMacNone": "No calendars found yet. Allow access, then press the refresh button on the row above.",
+  "settings.externalMacHelp": "Access was refused. Open System Settings > Privacy & Security > Automation, allow Obsidian to control Calendar, then press the refresh button.",
+  "settings.externalRefresh": "Check again",
 } as const;
 
 export type TranslationKey = keyof typeof en;

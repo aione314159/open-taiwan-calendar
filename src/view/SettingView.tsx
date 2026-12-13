@@ -38,7 +38,9 @@ import type { NoteConfigItem } from "src/enum/noteConfig";
 import { DailySetupModal } from "./DailySetupModal";
 import { IcsFilePicker } from "./ImportIcsModal";
 import type { ExternalCalendarSetting, ExternalStatus } from "src/sync/external";
-import { externalStatusStore } from "src/sync/externalStore";
+import { externalStatusStore, macCalendarListStore } from "src/sync/externalStore";
+import { macosBridgeAvailable } from "src/sync/externalManager";
+import { refreshMacCalendarList } from "src/sync/macosSource";
 import { markSettingRowShapes } from "./settingRowShape";
 
 // Default height/width ratio of the floating panel, keeping the original
@@ -172,6 +174,15 @@ export default class MainSettingTable extends PluginSettingTab {
 
   /** Redraw when a source finishes loading, so its status line is current. */
   private watchExternalStatus(): void {
+    this.plugin.register(
+      macCalendarListStore.watch(() => {
+        try {
+          this.update();
+        } catch {
+          // Not rendered yet
+        }
+      })
+    );
     this.plugin.register(
       externalStatusStore.watch(() => {
         try {
@@ -1287,7 +1298,7 @@ export default class MainSettingTable extends PluginSettingTab {
               name: config.name,
               render: (setting: Setting) => {
                 setting.settingEl.addClass("otc-category-row");
-                setting.setName(t("settings.externalRowName"));
+                setting.setName(t(config.kind === "macos" ? "settings.externalMacRowName" : "settings.externalRowName"));
                 setting.setDesc(this.externalDescription(config));
                 setting.addText((text) => {
                   text.inputEl.setAttr("aria-label", t("settings.externalNameLabel"));
@@ -1305,6 +1316,16 @@ export default class MainSettingTable extends PluginSettingTab {
                     this.patchExternal(config.id, { color })
                   )
                 );
+                if (config.kind === "macos" && macosBridgeAvailable()) {
+                  setting.addExtraButton((button) =>
+                    button
+                      .setIcon("refresh-cw")
+                      .setTooltip(t("settings.externalRefresh"))
+                      .onClick(() => {
+                        void refreshMacCalendarList(config.id);
+                      })
+                  );
+                }
                 setting.addExtraButton((button) =>
                   button
                     .setIcon(config.enabled ? "eye" : "eye-off")
@@ -1332,6 +1353,48 @@ export default class MainSettingTable extends PluginSettingTab {
                 setting.settingEl.insertBefore(tools, setting.controlEl);
               },
             }))),
+        ...this.macosCalendarRows(),
+        ...(macosBridgeAvailable() && !sources.some((c) => c.kind === "macos")
+          ? [
+              {
+                name: t("settings.externalAddMac"),
+                searchable: false,
+                render: (setting: Setting) => {
+                  setting
+                    .setName(t("settings.externalAddMac"))
+                    .setDesc(t("settings.externalAddMacDesc"))
+                    .addButton((button) =>
+                      button.setButtonText(t("settings.externalAddMac")).onClick(() =>
+                        createConfirmationDialog({
+                          ctx: this.app,
+                          title: t("settings.externalMacConfirmTitle"),
+                          text: t("settings.externalMacConfirmText"),
+                          cta: t("settings.externalMacConfirmCta"),
+                          onAccept: async () => {
+                            const list = this.plugin.options.externalCalendars;
+                            const id = crypto.randomUUID();
+                            this.writeExternal([
+                              ...list,
+                              {
+                                id,
+                                kind: "macos",
+                                name: t("settings.externalMacRowName"),
+                                color: CATEGORY_PALETTE[list.length % CATEGORY_PALETTE.length],
+                                enabled: true,
+                                calendars: [],
+                              },
+                            ]);
+                            this.update();
+                            // The first ask: this is where macOS shows its permission prompt
+                            await refreshMacCalendarList(id);
+                          },
+                        })
+                      )
+                    );
+                },
+              },
+            ]
+          : []),
         {
           name: t("settings.externalAddFile"),
           searchable: false,
@@ -1372,6 +1435,51 @@ export default class MainSettingTable extends PluginSettingTab {
         },
       ],
     };
+  }
+
+  /**
+   * The calendars of the Calendar app as toggles, under the macOS source's row;
+   * or why there are none (not asked yet, access refused).
+   */
+  private macosCalendarRows(): SettingGroupItem[] {
+    const source = this.plugin.options.externalCalendars.find((c) => c.kind === "macos");
+    if (!source || !macosBridgeAvailable()) return [];
+    const list = macCalendarListStore.read();
+    const status = externalStatusStore.read()[source.id];
+    const refused = list.state === "unauthorized" || status?.state === "unauthorized";
+    const rows: SettingGroupItem[] = [];
+    if (refused) rows.push(this.paragraph(t("settings.externalMacHelp"), (el) => el.setText(t("settings.externalMacHelp"))));
+    if (list.names.length === 0) {
+      if (!refused) {
+        rows.push(this.paragraph(t("settings.externalMacNone"), (el) => el.setText(t("settings.externalMacNone"))));
+      }
+      return rows;
+    }
+    rows.push({
+      name: t("settings.externalMacCalendars"),
+      searchable: false,
+      render: (setting: Setting) => {
+        setting.setName(t("settings.externalMacCalendars")).setHeading();
+      },
+    });
+    for (const name of list.names) {
+      rows.push({
+        name,
+        searchable: false,
+        render: (setting: Setting) => {
+          setting.setName(name).addToggle((toggle) =>
+            toggle.setValue((source.calendars ?? []).includes(name)).onChange((on) => {
+              const current = this.plugin.options.externalCalendars.find((c) => c.id === source.id);
+              const held = new Set(current?.calendars ?? []);
+              if (on) held.add(name);
+              else held.delete(name);
+              this.patchExternal(source.id, { calendars: [...held] });
+            })
+          );
+        },
+      });
+    }
+    return rows;
   }
 
   /** The QuickAdd rows for one granularity, plus its heading */
