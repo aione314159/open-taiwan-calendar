@@ -95,3 +95,36 @@ export const newCategoryId = (existing: readonly Category[]): string => {
   }
   return crypto.randomUUID();
 };
+
+/** The key standing for "no category" in a hidden list (a real id is never empty). */
+export const UNCATEGORIZED = "";
+
+/**
+ * The entries left once the hidden categories are taken out. `hidden` holds
+ * category ids, plus UNCATEGORIZED for entries with none. An entry whose id no
+ * longer exists counts as uncategorised, since it is drawn that way. Returns the
+ * same array when nothing is hidden. For what the calendar *shows*: reminders,
+ * counts in notes and the data itself never go through this.
+ */
+export const filterHidden = <T extends { category?: string }>(
+  events: readonly T[],
+  categories: readonly Category[],
+  hidden: readonly string[]
+): readonly T[] => {
+  if (hidden.length === 0) return events;
+  const hide = new Set(hidden);
+  return events.filter((event) => {
+    const key = categoryOf(event, categories)?.id ?? UNCATEGORIZED;
+    return !hide.has(key);
+  });
+};
+
+/** `hidden` as stored (arbitrary JSON) reduced to a list of distinct strings. */
+export const normalizeHidden = (value: unknown): string[] =>
+  Array.isArray(value)
+    ? [...new Set(value.filter((v): v is string => typeof v === "string"))]
+    : [];
+
+/** Toggle one key in a hidden list, returning a new list. */
+export const toggleHidden = (hidden: readonly string[], key: string): string[] =>
+  hidden.includes(key) ? hidden.filter((k) => k !== key) : [...hidden, key];

@@ -271,6 +271,12 @@ export type PluginSetting = Record<NoteType, NoteConfig> & {
    */
   categories: Category[];
   /**
+   * Category ids the calendar currently hides ("" stands for entries with no
+   * category). A display filter only: nothing is deleted, and reminders still
+   * fire for hidden entries. Empty by default, so everything shows.
+   */
+  hiddenCategories: string[];
+  /**
    * Which reminders have already fired, keyed by `<event id>#<offset>` and
    * holding the `YYYY-MM-DD` they fired on.
    *
@@ -401,6 +407,7 @@ export const defaultSetting: PluginSetting = {
     allowDirectAdd: false,
   },
   categories: [],
+  hiddenCategories: [],
   reminderState: {},
   lastSweepDate: "",
   snoozeState: {},

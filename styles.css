@@ -3184,7 +3184,8 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   cursor: pointer;
 }
 
-.otc-list-button.is-active {
+.otc-list-button.is-active,
+.otc-filter-button.is-active {
   color: var(--interactive-accent);
   background: var(--background-modifier-hover);
 }

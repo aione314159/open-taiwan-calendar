@@ -714,6 +714,9 @@ export const en = {
   "settings.categoryNewName": "Category {n}",
   "settings.categoryDeleteTitle": "Delete category",
   "settings.categoryDeleteText": "{count} entries use “{name}”. They keep its current colour and become uncategorised; their daily notes are updated.",
+  "calendar.filterCategories": "Filter by category",
+  "calendar.filterUncategorized": "No category",
+  "calendar.filterShowAll": "Show all",
 } as const;
 
 export type TranslationKey = keyof typeof en;

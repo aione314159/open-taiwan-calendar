@@ -1095,6 +1095,10 @@ export default class MainSettingTable extends PluginSettingTab {
     const finish = async (): Promise<void> => {
       const released = await releaseCategoryEntries(this.app, category);
       if (!released) return;
+      // A hidden deleted category would leave a dead id behind in the filter
+      this.plugin.writeOptions(() => ({
+        hiddenCategories: this.plugin.options.hiddenCategories.filter((k) => k !== category.id),
+      }));
       this.writeCategories(this.plugin.options.categories.filter((c) => c.id !== category.id));
       this.update();
     };

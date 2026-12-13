@@ -90,3 +90,31 @@ assert.equal(normalizeCategories([{ id: "a", name: "x".repeat(100), color: "#000
 assert.notEqual(newCategoryId([{ id: "zzz", name: "", color: "#000000" }]), "zzz");
 
 console.log("categories.assert: ok");
+
+// ---- 0078: visibility filter ----
+import { UNCATEGORIZED, filterHidden, normalizeHidden, toggleHidden } from "../categories";
+{
+  const cats = [work, { id: "home", name: "Home", color: "#00aa00" }];
+  const list = [
+    { id: "1", category: "work" },
+    { id: "2", category: "home" },
+    { id: "3" },
+    { id: "4", category: "ghost" }, // unknown id is drawn as uncategorised
+  ];
+  // Nothing hidden: the very same array
+  assert.equal(filterHidden(list, cats, []), list);
+  assert.deepEqual(filterHidden(list, cats, ["work"]).map((e) => e.id), ["2", "3", "4"]);
+  assert.deepEqual(filterHidden(list, cats, ["work", "home"]).map((e) => e.id), ["3", "4"]);
+  // "" hides entries with no category, including unknown ids
+  assert.deepEqual(filterHidden(list, cats, [UNCATEGORIZED]).map((e) => e.id), ["1", "2"]);
+  // Stale ids in the hidden list are harmless
+  assert.equal(filterHidden(list, cats, ["gone"]).length, 4);
+  // The filter never mutates its input
+  assert.equal(list.length, 4);
+  assert.deepEqual(toggleHidden([], "work"), ["work"]);
+  assert.deepEqual(toggleHidden(["work", "home"], "work"), ["home"]);
+  assert.deepEqual(normalizeHidden(["a", "a", 3, null, ""]), ["a", ""]);
+  assert.deepEqual(normalizeHidden("x"), []);
+  assert.deepEqual(normalizeHidden(undefined), []);
+  console.log("categories filter: ok");
+}
