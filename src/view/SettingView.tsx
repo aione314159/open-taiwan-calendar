@@ -1175,6 +1175,14 @@ export default class MainSettingTable extends PluginSettingTab {
                     .setTooltip(t("settings.categoryDelete"))
                     .onClick(() => this.confirmDeleteCategory(category))
                 );
+                // The name field keeps the control track to itself, so it is
+                // as wide as every other field on the page; the swatch and the
+                // icon buttons get their own column in front of it
+                const tools = setting.settingEl.createDiv({ cls: "otc-category-tools" });
+                setting.controlEl
+                  .querySelectorAll(':scope > input[type="color"], :scope > .clickable-icon')
+                  .forEach((el) => tools.appendChild(el));
+                setting.settingEl.insertBefore(tools, setting.controlEl);
               },
             }))),
         {
