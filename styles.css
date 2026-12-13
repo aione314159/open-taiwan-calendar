@@ -4682,3 +4682,10 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 .otc-source-tag {
   flex: 0 1 auto;
 }
+
+/* ---------- React host in a settings row: a box of its own for the root,
+   invisible to layout, so the component's elements are laid out as direct
+   children of the row exactly as before. */
+.otc-settings .otc-react-host {
+  display: contents;
+}
