@@ -65,6 +65,8 @@ export interface DayCellProps {
   /** Drawn faded: a day before today with the setting on. */
   isFaded: boolean;
   isFlash: boolean;
+  /** The day the day panel shows, when it is in the month on screen. */
+  isSelected: boolean;
   isActiveNote: boolean;
   /** The one cell holding the grid's tab stop. */
   isRoving: boolean;
@@ -136,6 +138,7 @@ const DayCell: React.FC<DayCellProps> = ({
   isOutside,
   isFaded,
   isFlash,
+  isSelected,
   isActiveNote,
   isRoving,
   hasNote,
@@ -166,6 +169,7 @@ const DayCell: React.FC<DayCellProps> = ({
     date.format(t("tooltip.dateFormat")),
     dateStr,
     isToday ? t("a11y.today") : "",
+    isSelected ? t("a11y.selected") : "",
     isHoliday && !isWork ? t("tooltip.dayOff") : "",
     isWork ? t("tooltip.workday") : "",
     hasNote ? t("a11y.hasNote") : "",
@@ -213,11 +217,13 @@ const DayCell: React.FC<DayCellProps> = ({
         "span-left": spanLeft,
         "span-right": spanRight,
         "is-flash": isFlash,
+        "is-selected": isSelected,
         // The daily note open in the editor
         "is-active-note": isActiveNote,
       })}
       role="button"
       aria-disabled={disabled || undefined}
+      aria-pressed={isSelected}
       title={disabled ? disabledHint : undefined}
       aria-labelledby={labelId}
       data-iso={iso}

@@ -60,6 +60,11 @@ const Legend: React.FC<{ onClose: () => void }> = ({ onClose }) => {
       ),
     },
     {
+      key: "selected",
+      label: "legend.selected",
+      render: () => <span className="otc-cell otc-day is-selected otc-legend-cell" />,
+    },
+    {
       key: "holiday",
       label: "legend.holiday",
       render: () => <span className="otc-badge is-holiday">{t("calendar.badgeHoliday")}</span>,
