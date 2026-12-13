@@ -96,6 +96,8 @@ export const formatDate = (
   );
   return {
     dateStr: h.name || solarTerm || displayDay,
+    /** The festival's full name, when the day has one: what the short-name lookup is keyed by */
+    holidayName: h.name,
     isWork: h.isMakeupWorkday,
     isHoliday: h.isHoliday,
   };

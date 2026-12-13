@@ -8,6 +8,7 @@ import type { CalendarEvent } from "../event/types";
 import type { InlineReminder } from "../event/inlineReminders";
 import { formatDate, buildLunarFields } from "../note/format";
 import type { TaskCount } from "../note/taskStats";
+import { HOLIDAY_SHORT_NAME_KEYS } from "../holiday/shortNames";
 import { getRocFestivalLabel } from "../holiday/rocHoliday";
 import type { RocHolidayEntry } from "../holiday/types";
 import { t } from "../i18n";
@@ -162,7 +163,11 @@ const DayCell: React.FC<DayCellProps> = ({
   actions,
 }) => {
   const date = moment(iso, "YYYY-MM-DD");
-  const { dateStr, isWork, isHoliday } = formatDate(date, overrides);
+  const { dateStr, holidayName, isWork, isHoliday } = formatDate(date, overrides);
+  // A built-in holiday shows its short name so it is not cut off; any other
+  // label (a custom holiday, a solar term, a lunar day) goes through the
+  // usual truncation
+  const shortKey = holidayName ? HOLIDAY_SHORT_NAME_KEYS[holidayName] : undefined;
   // A multi-day entry joins this cell to its neighbours in the same week
   // row: the first weekday starts a row and the last ends it, so the band breaks there
   const multiDay = events.filter((e) => e.start !== e.end);
@@ -260,7 +265,7 @@ const DayCell: React.FC<DayCellProps> = ({
         {a11yName}
       </span>
       <span className="otc-day-number" aria-hidden="true">{date.date()}</span>
-      <CellLabel className="otc-lunar" text={dateStr} />
+      <CellLabel className="otc-lunar" text={shortKey ? t(shortKey) : dateStr} fits={!!shortKey} />
       {/* One row rather than three absolutely positioned spans: each badge
           used to be pinned to the same corner, so a day that is both today
           and a public holiday drew one on top of the other. */}
