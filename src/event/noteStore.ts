@@ -5,6 +5,8 @@ import { t } from "../i18n";
 import { moment } from "../util/moment";
 import type { Moment } from "../util/moment";
 import { addDays, diffDays } from "./dateMath";
+import { moveEntry } from "./moveEvent";
+import type { MoveIo, MoveResult } from "./moveEvent";
 import { inspectEvent, sanitizeEvent, sortEvents, toFrontmatterEntry } from "./sanitize";
 import { problemsStore, readEvents, setEvents } from "./store";
 import type { EntryProblem } from "./store";
@@ -269,6 +271,51 @@ export const upsertEvent = async (
     }
   }
   return { touched, failed };
+};
+
+/**
+ * Move an entry to the range of `edited`, all or nothing.
+ *
+ * Unlike `upsertEvent` this writes the new days before it clears the old ones
+ * and puts everything back if a write fails (see moveEvent.ts), so a failed
+ * move never loses the entry or leaves it in two places.
+ */
+export const moveEvent = async (
+  app: App,
+  previous: CalendarEvent,
+  edited: CalendarEvent
+): Promise<MoveResult> => {
+  const files = new Map<string, TFile>();
+  // What this move last wrote per day: the metadata cache lags behind a
+  // frontmatter write, so reading it back mid-move would see stale entries
+  const latest = new Map<string, CalendarEvent[]>();
+  const fileOf = (day: string): TFile | null => {
+    const known = files.get(day) ?? dailyNoteFor(moment(day, "YYYY-MM-DD"));
+    if (known) files.set(day, known);
+    return known;
+  };
+  const io: MoveIo = {
+    ensure: async (day) => {
+      if (fileOf(day)) return true;
+      const ensured = await ensureDailyNote(moment(day, "YYYY-MM-DD"), true);
+      if (!ensured) return false;
+      files.set(day, ensured.file);
+      return true;
+    },
+    read: (day) => {
+      const written = latest.get(day);
+      if (written) return written;
+      const file = fileOf(day);
+      return file ? entriesOf(app, file) : null;
+    },
+    write: async (day, entries) => {
+      const file = fileOf(day);
+      if (!file) throw new Error("daily note missing");
+      await writeEntries(app, file, entries);
+      latest.set(day, entries);
+    },
+  };
+  return moveEntry(io, previous, edited, sortEvents);
 };
 
 /** Remove one entry from every note of its range. Never deletes a note. */

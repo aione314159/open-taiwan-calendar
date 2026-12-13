@@ -15,6 +15,7 @@ import { useCalendarView } from "../state/view";
 import { moment } from "../util/moment";
 import { formatUi } from "../util/uiMoment";
 import { useLocale } from "../i18n/useLocale";
+import { dragSourceProps } from "./eventDrag";
 
 /** How far a date is from today, for the group's date line. */
 export const dateDistance = (date: string, today: string): string => {
@@ -132,6 +133,7 @@ const Upcoming: React.FC<{
             key={event.id}
             type="button"
             className={classNames("otc-upcoming-row", { "is-ongoing": ongoing, "is-unhandled": unhandled })}
+            {...dragSourceProps(event)}
             onClick={(click) => onOpenEvent(event, click.currentTarget)}
           >
             <span

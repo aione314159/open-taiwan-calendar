@@ -3,7 +3,7 @@ import type { Moment } from "src/util/moment";
 import { App, PaneType } from "obsidian";
 import type { NoteIndex } from "../state/notes";
 import { readNotes } from "../state/notes";
-import { openEditEvent, openEventList, openQuickAddEvent } from "../event/commands";
+import { moveEventToDate, openEditEvent, openEventList, openQuickAddEvent } from "../event/commands";
 import { eventsOnDate, readEvents } from "../event/store";
 import Upcoming from "./Upcoming";
 import { openEventPopover } from "./EventPopover";
@@ -129,6 +129,7 @@ export const mountCalendarRoot = (
       // no reason to thread a whole plugin instance down for one button
       onOpenSettings={() => openPluginSettings(app)}
       onOpenEvent={(event, anchor) => openEventPopover(app, event, anchor)}
+      onMoveEvent={(id, start) => void moveEventToDate(app, id, start)}
       onAddEvent={(date: Moment) =>
         openQuickAddEvent(app, { date: date.format("YYYY-MM-DD") })
       }

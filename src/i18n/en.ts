@@ -666,6 +666,10 @@ export const en = {
   "eventList.close": "Close the list",
   "eventList.tabAll": "Reminders and events",
   "popover.days": "{count} days",
+  "notice.eventMoved": "Moved: {title} → {date}",
+  "notice.eventMoveFailed": "Could not move {title} to {date}; nothing was changed.",
+  "quickAdd.moveAction": "Move",
+  "popover.move": "Move to…",
 } as const;
 
 export type TranslationKey = keyof typeof en;

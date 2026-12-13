@@ -612,4 +612,8 @@ export const zhTW: Partial<Record<TranslationKey, string>> = {
   "eventList.close": "關閉清單",
   "eventList.tabAll": "提醒與活動",
   "popover.days": "共 {count} 天",
+  "notice.eventMoved": "已移動：{title} → {date}",
+  "notice.eventMoveFailed": "無法把「{title}」移到 {date}，沒有任何變更。",
+  "quickAdd.moveAction": "移動",
+  "popover.move": "移到…",
 };
