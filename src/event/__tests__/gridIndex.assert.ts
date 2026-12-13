@@ -76,6 +76,8 @@ const legacyDay = (iso: string, overrides?: Record<number, RocHolidayEntry[]>) =
   const h = legacyHolidayEntries(date.year(), overrides).find((e) => e.date === mmdd);
   return {
     dateStr: h?.name || solarTerm || displayDay,
+    // Added to formatDate's result by the holiday short-name change (#0070)
+    holidayName: h?.name,
     isWork: h?.isMakeupWorkday ?? false,
     isHoliday: h?.isHoliday ?? false,
   };
