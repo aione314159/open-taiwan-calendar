@@ -15,12 +15,17 @@ import { truncateDisplayLabel } from "../note/format";
  * title attribute: the native tooltip follows the theme, whereas title is an
  * operating-system box that is slow to appear and ignores the theme entirely.
  */
-const CellLabel: React.FC<{ text: string; className?: string }> = ({
-  text,
-  className,
-}) => {
+const CellLabel: React.FC<{
+  text: string;
+  className?: string;
+  /**
+   * The text is already a short name written to fit the cell, so it is shown
+   * as is. Anything else is cut to the cell's character limit.
+   */
+  fits?: boolean;
+}> = ({ text, className, fits = false }) => {
   const ref = useRef<HTMLDivElement>(null);
-  const display = truncateDisplayLabel(text);
+  const display = fits ? text : truncateDisplayLabel(text);
   const truncated = display !== text;
 
   useEffect(() => {
