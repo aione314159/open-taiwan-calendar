@@ -288,6 +288,111 @@ body {
   }
 }
 
+/* ============================================================
+   Reduced transparency, increased contrast, reduced motion.
+   The two glass styles fall back to solid fills -- same radii, same layout,
+   no blur, no see-through fill, borders in the solid theme colour, no aura --
+   when any of these is true:
+   - the "Reduce transparency" switch in the settings is on
+     (.otc-reduce-transparency on the surface),
+   - the system asks for reduced transparency (prefers-reduced-transparency),
+   - the system asks for more contrast (prefers-contrast: more).
+   Classic has no glass, so none of this changes it.
+   The two token sets below are the same list written twice: one for the class,
+   one for the media query. A media query cannot be combined with a selector,
+   so the list cannot be shared.
+   ============================================================ */
+.otc-reduce-transparency.otc-style-translucent,
+.otc-reduce-transparency.otc-style-liquid {
+  --otc-surface-panel: var(--background-primary);
+  --otc-surface-card: var(--background-primary);
+  --otc-surface-float: var(--background-primary);
+  --otc-surface-window: var(--background-primary);
+  --otc-surface-head: var(--background-primary);
+  --otc-surface-head-dock: var(--background-primary);
+  --otc-border: var(--background-modifier-border);
+  --otc-blur-panel: none;
+  --otc-blur-float: none;
+  --otc-blur-window: none;
+  --otc-blur-group: none;
+  --otc-group-bg: var(--background-primary);
+  --otc-modes-border: 1px solid var(--background-modifier-border);
+  --otc-glass-hover: var(--background-modifier-hover);
+  --otc-glass-open: var(--background-modifier-hover);
+  --otc-glass-cell-open: transparent;
+  --otc-glass-mark: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
+}
+
+.otc-reduce-transparency > .otc-aura {
+  display: none;
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .otc-style-translucent,
+  .otc-style-liquid {
+    --otc-surface-panel: var(--background-primary);
+    --otc-surface-card: var(--background-primary);
+    --otc-surface-float: var(--background-primary);
+    --otc-surface-window: var(--background-primary);
+    --otc-surface-head: var(--background-primary);
+    --otc-surface-head-dock: var(--background-primary);
+    --otc-border: var(--background-modifier-border);
+    --otc-blur-panel: none;
+    --otc-blur-float: none;
+    --otc-blur-window: none;
+    --otc-blur-group: none;
+    --otc-group-bg: var(--background-primary);
+    --otc-modes-border: 1px solid var(--background-modifier-border);
+    --otc-glass-hover: var(--background-modifier-hover);
+    --otc-glass-open: var(--background-modifier-hover);
+    --otc-glass-cell-open: transparent;
+    --otc-glass-mark: color-mix(in srgb, var(--interactive-accent) 10%, var(--background-primary));
+  }
+
+  .otc-style-translucent > .otc-aura,
+  .otc-style-liquid > .otc-aura {
+    display: none;
+  }
+}
+
+/* More contrast: on the solid fills the date numbers and the lunar small text
+   must reach 7:1 (AAA). The corrected red / blue and the faded colour of the
+   days outside the month or already past are pushed further; the values are
+   measured in the commit that added them. */
+@media (prefers-contrast: more) {
+  .otc-style-translucent,
+  .otc-style-liquid {
+    --otc-text-red: color-mix(in srgb, var(--color-red) 55%, black);
+    --otc-text-blue: color-mix(in srgb, var(--text-accent) 55%, black);
+  }
+
+  .theme-dark .otc-style-translucent,
+  .theme-dark .otc-style-liquid {
+    --otc-text-red: color-mix(in srgb, var(--color-red) 55%, white);
+    --otc-text-blue: color-mix(in srgb, var(--text-accent) 55%, white);
+  }
+
+  .otc-calendar.otc-style-translucent,
+  .otc-calendar.otc-style-liquid {
+    --otc-text-faded: color-mix(in srgb, var(--text-normal) 88%, var(--background-primary));
+  }
+}
+
+/* Reduced motion: nothing in the calendar animates or eases. !important is
+   deliberate: this is the user's system-level request, and the calendar's own
+   per-component transitions are more specific than any rule that could win by
+   order. */
+@media (prefers-reduced-motion: reduce) {
+  .otc-ui,
+  .otc-ui *,
+  .otc-ui *::before,
+  .otc-ui *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
 /* 12% of orange over a light ground reads as a wash; over a dark one it is
    invisible, hence the stronger mix here. Kept next to the day rule's logic
    rather than in the token block at the top, because it is one value for one

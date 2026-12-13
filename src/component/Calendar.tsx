@@ -224,6 +224,7 @@ const Calendar: React.FC<CalendarProps> = ({
   const hoverPreview = useSetting((state) => state.appearance.hoverPreview);
   const dotSize = useSetting((state) => state.appearance.dotSize);
   const uiStyle = useSetting((state) => state.appearance.uiStyle);
+  const reduceTransparency = useSetting((state) => state.appearance.reduceTransparency);
   const holidayOverrides = useSetting((state) => state.holidayOverrides);
 
   // The colour scheme is Obsidian's state, so it is read from Obsidian on every
@@ -731,7 +732,7 @@ const Calendar: React.FC<CalendarProps> = ({
   return (
     <div
       ref={rootRef}
-      className={classNames("otc-calendar", uiStyleClasses(uiStyle), DOT_SIZE_CLASS[dotSize], {
+      className={classNames("otc-calendar", uiStyleClasses(uiStyle, reduceTransparency), DOT_SIZE_CLASS[dotSize], {
         "otc-compact": layout === LayoutMode.Small,
       })}
     >

@@ -16,16 +16,22 @@ const STYLE_CLASS: Record<UiStyle, string> = {
 };
 
 /** Every class this module can put on an element, so a refresh can clear them first. */
-const ALL_CLASSES = [BASE_CLASS, ...Object.values(STYLE_CLASS)];
+const REDUCE_CLASS = "otc-reduce-transparency";
+
+const ALL_CLASSES = [BASE_CLASS, REDUCE_CLASS, ...Object.values(STYLE_CLASS)];
 
 /** Narrow whatever data.json held to a style this build knows; anything else is classic. */
 export const normalizeUiStyle = (value: unknown): UiStyle =>
   Object.values(UiStyle).includes(value as UiStyle) ? (value as UiStyle) : UiStyle.Classic;
 
-/** The class list for a style, base class first. */
-export const uiStyleClasses = (style: unknown): string[] => [
+/**
+ * The class list for a style, base class first. `reduceTransparency` adds the
+ * class that makes the glass styles solid; classic ignores it (it has no glass).
+ */
+export const uiStyleClasses = (style: unknown, reduceTransparency = false): string[] => [
   BASE_CLASS,
   STYLE_CLASS[normalizeUiStyle(style)],
+  ...(reduceTransparency ? [REDUCE_CLASS] : []),
 ];
 
 /**
@@ -38,7 +44,8 @@ export const uiStyleClasses = (style: unknown): string[] => [
 export const bindUiStyle = (el: HTMLElement): (() => void) => {
   const apply = (): void => {
     el.classList.remove(...ALL_CLASSES);
-    el.classList.add(...uiStyleClasses(settingsStore.read().appearance.uiStyle));
+    const { uiStyle, reduceTransparency } = settingsStore.read().appearance;
+    el.classList.add(...uiStyleClasses(uiStyle, reduceTransparency));
   };
   apply();
   const unwatch = settingsStore.watch(apply);
