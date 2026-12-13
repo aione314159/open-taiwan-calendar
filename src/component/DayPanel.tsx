@@ -15,6 +15,7 @@ import { useNotes } from "../state/notes";
 import { useSelectedDate } from "../state/selection";
 import { patchSettings, useSetting } from "../state/settings";
 import { moment } from "../util/moment";
+import Collapse from "./Collapse";
 import { SectionTag } from "./Upcoming";
 
 /** How many open to-dos the panel lists before saying "and N more". */
@@ -93,7 +94,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
         {t("dayPanel.title", { date: date.format(t("dayPanel.dateFormat")), lunar })}
         {festival ? ` · ${festival}` : ""}
       </button>
-      {!collapsed && (
+      <Collapse open={!collapsed}>
         <div className="otc-day-panel-body">
           {dayEvents.length === 0 ? (
             <div className="otc-upcoming-empty">{t("dayPanel.noEvents")}</div>
@@ -148,7 +149,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
             </>
           )}
         </div>
-      )}
+      </Collapse>
     </div>
   );
 };

@@ -31,6 +31,8 @@ import { granularityDisabledHint } from "../note/periodicNotes";
 import { useNotes } from "../state/notes";
 import type { NoteIndex } from "../state/notes";
 import { DotSize, LayoutMode, useSetting } from "../state/settings";
+import { pageTurn } from "../util/pageTurn";
+import type { PageTurn } from "../util/pageTurn";
 import { uiStyleClasses } from "../util/uiStyle";
 import { NoteType } from "../enum";
 import { getLocale, t } from "../i18n";
@@ -111,6 +113,17 @@ const DOT_SIZE_CLASS: Record<DotSize, string> = {
   [DotSize.Small]: "is-dots-small",
   [DotSize.Medium]: "is-dots-medium",
   [DotSize.Large]: "is-dots-large",
+};
+
+/**
+ * How long the grid's page-turn animation runs, read from --otc-motion-base so
+ * the stylesheet stays the single source (a style may override it).
+ */
+const slideMs = (el: HTMLElement | null): number => {
+  const raw = el ? getComputedStyle(el).getPropertyValue("--otc-motion-base").trim() : "";
+  const value = parseFloat(raw);
+  if (Number.isNaN(value)) return 180;
+  return raw.endsWith("ms") ? value : value * 1000;
 };
 
 /** How often the clock is checked for having crossed into a new day. */
@@ -245,6 +258,15 @@ const Calendar: React.FC<CalendarProps> = ({
   const [jumpOpen, setJumpOpen] = useState(false);
   const [legendOpen, setLegendOpen] = useState(false);
   const [flashIso, setFlashIso] = useState<string | null>(null);
+  // Which way the grid last moved, for the entry animation. Derived from the
+  // shown month/year, not from the button pressed, so the arrows, PageUp /
+  // PageDown, the jump box and Today all animate the same way. `slideTick`
+  // alternates so a second press during the animation restarts it instead of
+  // queueing behind it.
+  const [slide, setSlide] = useState<PageTurn>(null);
+  const [slideTick, setSlideTick] = useState(0);
+  const shownBefore = useRef({ anchor: view.anchor, mode: view.mode });
+  const slideTimer = useRef<number | undefined>(undefined);
   // Roving tabindex: the one day (or month, in the year view) the grid's single
   // tab stop sits on, and whether the last move came from the keyboard
   const [focusIso, setFocusIso] = useState<string | null>(null);
@@ -252,6 +274,24 @@ const Calendar: React.FC<CalendarProps> = ({
   const rootRef = useRef<HTMLDivElement>(null);
   // Unique per calendar: the sidebar and the floating panel can both be open
   const labelPrefix = `otc-day-${useId().replace(/:/g, "")}`;
+
+  useEffect(() => {
+    const before = shownBefore.current;
+    shownBefore.current = { anchor: view.anchor, mode: view.mode };
+    const turn = pageTurn(before, shownBefore.current);
+    if (!turn) return;
+    setSlide(turn);
+    setSlideTick((tick) => tick + 1);
+    // Cleared by timer, not by animationend: with reduced motion there is no
+    // animation to end. The timer lives in a ref rather than in this effect's
+    // cleanup: a later change that is not a page turn (another day of the same
+    // month) re-runs the effect, and a cleanup would cancel the timer without
+    // anything left to clear the class. A new page turn replaces it.
+    window.clearTimeout(slideTimer.current);
+    slideTimer.current = window.setTimeout(() => setSlide(null), slideMs(rootRef.current) + 40);
+  }, [view.anchor, view.mode]);
+
+  useEffect(() => () => window.clearTimeout(slideTimer.current), []);
 
   useEffect(() => {
     if (!flashIso) return;
@@ -724,6 +764,13 @@ const Calendar: React.FC<CalendarProps> = ({
   // Paged away from today: the Today button stands out until the grid is back
   const awayFromToday = !anchor.isSame(today, mode === "month" ? "month" : "year");
 
+  const gridClass = classNames("otc-grid", {
+    "is-slide-next": slide === "next",
+    "is-slide-prev": slide === "prev",
+    "is-zoom": slide === "zoom",
+    "is-flip": slide !== null && slideTick % 2 === 1,
+  });
+
   const modeButtons: Array<[string, string, () => void, boolean]> = [
     ["month", t("calendar.modeMonth"), () => setMode("month"), mode === "month"],
     ["year", t("calendar.modeYear"), () => setMode("year"), mode === "year"],
@@ -922,7 +969,7 @@ const Calendar: React.FC<CalendarProps> = ({
           <div className="otc-side otc-side-quarters">{quarterColumn}</div>
         )}
         {mode === "month" ? (
-          <div className="otc-grid">
+          <div className={gridClass}>
             <div className="otc-weekdays">
               {weekdayNames.map((name) => (
                 <div key={name} className="otc-weekday">
@@ -933,7 +980,7 @@ const Calendar: React.FC<CalendarProps> = ({
             <div className="otc-days">{gridDays.map(renderDay)}</div>
           </div>
         ) : (
-          <div className="otc-grid otc-grid-months">
+          <div className={classNames(gridClass, "otc-grid-months")}>
             {monthsOfYear.map(renderMonth)}
           </div>
         )}
