@@ -32,6 +32,52 @@ export const toTraditional = (s: string): string =>
   s.replace(/[龙马鸡猪腊惊蛰谷满种处]/g, (c) => SIMPLIFIED_TO_TRADITIONAL[c]);
 
 /**
+ * Lunar results by calendar day.
+ *
+ * Converting a solar date to the lunar calendar is the most expensive thing a
+ * date cell does, and the answer for a given day never changes, so it is worth
+ * keeping across repaints. The key is the local year-month-day: the lunar day
+ * does not depend on the time of day. Holiday overrides are deliberately NOT
+ * part of this cache (they are looked up fresh on every call, see
+ * getRocHoliday), which is what makes a change to them take effect at once.
+ *
+ * Bounded so a long-running session that browses many years cannot grow it
+ * without limit; hitting the bound simply starts over.
+ */
+const LUNAR_CACHE_LIMIT = 4000;
+const dayPartsCache = new Map<string, { solarTerm: string; displayDay: string }>();
+const lunarFieldsCache = new Map<string, LunarFields>();
+
+const dayKey = (date: Date): string =>
+  `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+
+const remember = <V>(cache: Map<string, V>, key: string, value: V): V => {
+  if (cache.size >= LUNAR_CACHE_LIMIT) cache.clear();
+  cache.set(key, value);
+  return value;
+};
+
+/** Drop every cached lunar result. For tests and benchmarks. */
+export const clearLunarCache = (): void => {
+  dayPartsCache.clear();
+  lunarFieldsCache.clear();
+};
+
+const lunarDayParts = (date: Date): { solarTerm: string; displayDay: string } => {
+  const key = dayKey(date);
+  const hit = dayPartsCache.get(key);
+  if (hit) return hit;
+  const d = Lunar.fromDate(date);
+  return remember(dayPartsCache, key, {
+    solarTerm: toTraditional(d.getJieQi()),
+    displayDay:
+      d.getDay() === 1
+        ? toTraditional(d.getMonthInChinese()).concat("月")
+        : d.getDayInChinese(),
+  });
+};
+
+/**
  * This whole module is pure: the holiday overrides are passed in by the caller
  * rather than read from the store. Passing them in is what makes the module
  * unit-testable, and what keeps the dependency running from the view towards
@@ -41,12 +87,7 @@ export const formatDate = (
   date: Moment,
   holidayOverrides?: Record<number, RocHolidayEntry[]>
 ) => {
-  const d = Lunar.fromDate(date.toDate());
-  const solarTerm = toTraditional(d.getJieQi());
-  const displayDay =
-    d.getDay() === 1
-      ? toTraditional(d.getMonthInChinese()).concat("月")
-      : d.getDayInChinese();
+  const { solarTerm, displayDay } = lunarDayParts(date.toDate());
   const h = getRocHoliday(
     date.get("year"),
     date.get("month") + 1,
@@ -106,6 +147,13 @@ export interface LunarFields {
  * single definition.
  */
 export const buildLunarFields = (date: Date): LunarFields => {
+  const key = dayKey(date);
+  const hit = lunarFieldsCache.get(key);
+  if (hit) return hit;
+  return remember(lunarFieldsCache, key, computeLunarFields(date));
+};
+
+const computeLunarFields = (date: Date): LunarFields => {
   const d = Lunar.fromDate(date);
   const ganzhi = d.getYearInGanZhi();
   const chineseYear = `${ganzhi}${toTraditional(d.getYearShengXiao())}年`;

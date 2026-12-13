@@ -1,0 +1,263 @@
+import React from "react";
+import classNames from "classnames";
+import { setTooltip } from "obsidian";
+import { moment } from "src/util/moment";
+import type { Moment } from "src/util/moment";
+import { phaseOf } from "../event/phase";
+import type { CalendarEvent } from "../event/types";
+import type { InlineReminder } from "../event/inlineReminders";
+import { formatDate, buildLunarFields } from "../note/format";
+import type { TaskCount } from "../note/taskStats";
+import { getRocFestivalLabel } from "../holiday/rocHoliday";
+import type { RocHolidayEntry } from "../holiday/types";
+import { t } from "../i18n";
+import CellLabel from "./CellLabel";
+import EventBars, { entryTooltipLines } from "./EventBars";
+
+/**
+ * The day's tooltip: date and weekday, the full lunar date, solar term,
+ * festival, day off or make-up workday, then the entry lines. Sections with
+ * nothing to say are left out.
+ */
+const dayTooltip = (
+  date: Moment,
+  overrides: Record<number, RocHolidayEntry[]> | undefined,
+  isDayOff: boolean,
+  isWorkday: boolean,
+  entries: string[]
+): string => {
+  const { chineseYear, chineseMonth, chineseDay, solarTerm } = buildLunarFields(date.toDate());
+  const festival = getRocFestivalLabel(date.toDate(), overrides);
+  return [
+    date.format(t("tooltip.dateFormat")),
+    t("tooltip.lunar", { lunar: `${chineseYear}${chineseMonth}${chineseDay}` }),
+    solarTerm ? t("tooltip.solarTerm", { term: solarTerm }) : "",
+    festival ?? "",
+    isDayOff ? t("tooltip.dayOff") : isWorkday ? t("tooltip.workday") : "",
+    ...entries,
+  ]
+    .filter((line) => line.length > 0)
+    .join("\n");
+};
+
+/**
+ * What a cell needs from the calendar when something happens to it.
+ *
+ * Handed over as a ref to the latest version rather than as props: the cell is
+ * memoised on plain values, and a function prop is a new object on every
+ * render of the calendar, which would defeat that. Everything here is only
+ * called from an event handler, so reading it through the ref is always current.
+ */
+export interface DayCellActions {
+  /** The note handlers for a day: click, hover preview and the like. */
+  handlers: (date: Moment) => React.HTMLAttributes<HTMLDivElement>;
+  /** Arrow keys and friends. Returns whether the key was handled. */
+  dayKey: (event: React.KeyboardEvent, date: Moment) => boolean;
+  contextMenu: (event: React.MouseEvent, date: Moment, disabled: boolean) => void;
+}
+
+export interface DayCellProps {
+  iso: string;
+  /** `YYYY-MM-DD` of today, for the "all entries are over" fade. */
+  todayIso: string;
+  isToday: boolean;
+  isOutside: boolean;
+  /** Drawn faded: a day before today with the setting on. */
+  isFaded: boolean;
+  isFlash: boolean;
+  isActiveNote: boolean;
+  /** The one cell holding the grid's tab stop. */
+  isRoving: boolean;
+  hasNote: boolean;
+  /** The granularity is switched off in Periodic Notes. */
+  disabled: boolean;
+  disabledHint: string | undefined;
+  hoverPreview: boolean;
+  events: readonly CalendarEvent[];
+  inline: readonly InlineReminder[];
+  tasks: TaskCount | undefined;
+  ignoredDuplicates: string[];
+  overrides: Record<number, RocHolidayEntry[]>;
+  labelId: string;
+  actions: React.MutableRefObject<DayCellActions>;
+}
+
+const sameEvent = (a: CalendarEvent, b: CalendarEvent): boolean =>
+  a === b ||
+  (a.id === b.id &&
+    a.title === b.title &&
+    a.start === b.start &&
+    a.end === b.end &&
+    a.color === b.color &&
+    a.done === b.done &&
+    JSON.stringify(a.reminder) === JSON.stringify(b.reminder));
+
+const sameInline = (a: InlineReminder, b: InlineReminder): boolean =>
+  a === b ||
+  (a.date === b.date &&
+    a.time === b.time &&
+    a.text === b.text &&
+    a.path === b.path &&
+    a.line === b.line);
+
+const sameList = <T,>(a: readonly T[], b: readonly T[], same: (x: T, y: T) => boolean): boolean =>
+  a === b || (a.length === b.length && a.every((item, index) => same(item, b[index])));
+
+/**
+ * Props compared by value. Entries are compared field by field because the
+ * store hands out fresh objects on every reload of the notes: comparing by
+ * identity would repaint every cell whenever any entry changed.
+ */
+const propsEqual = (prev: DayCellProps, next: DayCellProps): boolean => {
+  for (const key of Object.keys(next) as Array<keyof DayCellProps>) {
+    if (key === "events" || key === "inline" || key === "tasks") continue;
+    if (prev[key] !== next[key]) return false;
+  }
+  return (
+    sameList(prev.events, next.events, sameEvent) &&
+    sameList(prev.inline, next.inline, sameInline) &&
+    prev.tasks?.open === next.tasks?.open &&
+    prev.tasks?.done === next.tasks?.done
+  );
+};
+
+/**
+ * One day of the month grid.
+ *
+ * Memoised so that a change to one entry repaints only the cells it covers,
+ * instead of all 42. The tooltip is built when the pointer arrives, not on
+ * every paint: nobody hovers 42 cells at once, and building it meant a lunar
+ * lookup and a string join per cell per render.
+ */
+const DayCell: React.FC<DayCellProps> = ({
+  iso,
+  todayIso,
+  isToday,
+  isOutside,
+  isFaded,
+  isFlash,
+  isActiveNote,
+  isRoving,
+  hasNote,
+  disabled,
+  disabledHint,
+  hoverPreview,
+  events,
+  inline,
+  tasks,
+  ignoredDuplicates,
+  overrides,
+  labelId,
+  actions,
+}) => {
+  const date = moment(iso, "YYYY-MM-DD");
+  const { dateStr, isWork, isHoliday } = formatDate(date, overrides);
+  // A multi-day entry joins this cell to its neighbours in the same week
+  // row: Monday starts a row and Sunday ends it, so the band breaks there
+  const multiDay = events.filter((e) => e.start !== e.end);
+  // Every entry on the day is over (or handled): drawn quietly, so the
+  // frames that still matter stand out
+  const eventsPast = events.length > 0 && events.every((e) => phaseOf(e, todayIso) === "past");
+  const spanLeft = date.day() !== 1 && multiDay.some((e) => e.start < iso);
+  const spanRight = date.day() !== 0 && multiDay.some((e) => e.end > iso);
+  // The accessible name lives in a hidden span: aria-label would also be
+  // shown by Obsidian as a tooltip, and the tooltip has its own content
+  const a11yName = [
+    date.format(t("tooltip.dateFormat")),
+    dateStr,
+    isToday ? t("a11y.today") : "",
+    isHoliday && !isWork ? t("tooltip.dayOff") : "",
+    isWork ? t("tooltip.workday") : "",
+    hasNote ? t("a11y.hasNote") : "",
+    events.length > 0 ? t("a11y.entries", { count: events.length }) : "",
+    disabled ? t("a11y.disabled") : "",
+  ]
+    .filter(Boolean)
+    .join(t("event.offsetSeparator"));
+  // A day is never both a holiday and a make-up workday, so at most two of
+  // these are ever present at once
+  const badges: Array<[string, string]> = [
+    ...(isToday ? [["today", t("calendar.badgeToday")] as [string, string]] : []),
+    ...(isHoliday && !isWork ? [["holiday", t("calendar.badgeHoliday")] as [string, string]] : []),
+    ...(isWork ? [["workday", t("calendar.badgeWorkday")] as [string, string]] : []),
+  ];
+
+  /**
+   * Everything about the day in one tooltip on the cell, where the pointer
+   * actually is. With note preview on and a note to show, the preview is what
+   * hovering means, so the tooltip steps aside rather than covering it.
+   */
+  const showTooltip = (el: HTMLElement): void => {
+    const text =
+      hoverPreview && hasNote
+        ? ""
+        : dayTooltip(date, overrides, isHoliday && !isWork, isWork, [
+            ...entryTooltipLines([...events], [...inline], ignoredDuplicates, tasks),
+          ]);
+    setTooltip(el, text, { placement: "top" });
+  };
+
+  return (
+    <div
+      className={classNames("otc-cell", "otc-day", {
+        "is-today": isToday,
+        "is-holiday": isHoliday && !isWork,
+        "is-workday": isWork,
+        "is-weekend": !isWork && (date.day() === 0 || date.day() === 6),
+        "is-outside": isOutside,
+        // Fading is purely cosmetic; a past day's note stays openable
+        "is-past": isFaded,
+        "is-disabled": disabled,
+        "has-note": hasNote,
+        "has-event": events.length > 0,
+        "events-past": eventsPast,
+        "span-left": spanLeft,
+        "span-right": spanRight,
+        "is-flash": isFlash,
+        // The daily note open in the editor
+        "is-active-note": isActiveNote,
+      })}
+      role="button"
+      aria-disabled={disabled || undefined}
+      title={disabled ? disabledHint : undefined}
+      aria-labelledby={labelId}
+      data-iso={iso}
+      tabIndex={isRoving ? 0 : -1}
+      onClick={disabled ? undefined : (event) => actions.current.handlers(date).onClick?.(event)}
+      onMouseOver={
+        // Left off entirely rather than attached and made to return early: the
+        // popup belongs to Obsidian and is triggered by the event this handler
+        // fires, so not firing it is the only way to be sure none appears
+        hoverPreview && !disabled
+          ? (event) => actions.current.handlers(date).onMouseOver?.(event)
+          : undefined
+      }
+      onPointerEnter={(event) => showTooltip(event.currentTarget)}
+      onKeyDown={(event) => {
+        if (!actions.current.dayKey(event, date)) actions.current.handlers(date).onKeyDown?.(event);
+      }}
+      onContextMenu={(event) => actions.current.contextMenu(event, date, disabled)}
+    >
+      <span id={labelId} className="otc-sr-only">
+        {a11yName}
+      </span>
+      <span className="otc-day-number" aria-hidden="true">{date.date()}</span>
+      <CellLabel className="otc-lunar" text={dateStr} />
+      {/* One row rather than three absolutely positioned spans: each badge
+          used to be pinned to the same corner, so a day that is both today
+          and a public holiday drew one on top of the other. */}
+      {badges.length > 0 && (
+        <div className="otc-badges">
+          {badges.map(([key, label]) => (
+            <span key={key} className={classNames("otc-badge", `is-${key}`)}>
+              {label}
+            </span>
+          ))}
+        </div>
+      )}
+      <EventBars events={[...events]} hasNote={hasNote} inline={[...inline]} tasks={tasks} />
+    </div>
+  );
+};
+
+export default React.memo(DayCell, propsEqual);
