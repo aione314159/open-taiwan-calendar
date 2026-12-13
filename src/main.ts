@@ -3,7 +3,7 @@
 // .eslintrc.json. The list below is deliberately alphabetical.
 import { Events, Notice, Plugin, TAbstractFile, TFile, TFolder, setTooltip } from "obsidian";
 import { normalizeCategories, normalizeHidden } from "./event/categories";
-import { openEventList, openExportIcs, openQuickAddEvent } from "./event/commands";
+import { openEventList, openExportIcs, openImportIcs, openQuickAddEvent } from "./event/commands";
 import { isDailyNote, refreshEvents } from "./event/noteStore";
 import { handleProtocol, PROTOCOL_ACTION } from "./event/protocol";
 import {
@@ -244,6 +244,12 @@ export default class OpenTaiwanCalendarPlugin extends Plugin {
       id: "export-ics",
       name: t("command.exportIcs"),
       callback: () => openExportIcs(this.app),
+    });
+
+    this.addCommand({
+      id: "import-ics",
+      name: t("command.importIcs"),
+      callback: () => openImportIcs(this.app),
     });
 
     // Right-clicking in a note is where a plan is usually written down, so it

@@ -3,7 +3,7 @@ import type { Moment } from "src/util/moment";
 import { App, PaneType } from "obsidian";
 import type { NoteIndex } from "../state/notes";
 import { readNotes } from "../state/notes";
-import { addEventFromSentence, moveEventToDate, openEditEvent, openEventList, openQuickAddEvent } from "../event/commands";
+import { addEventFromSentence, importDroppedIcs, moveEventToDate, openEditEvent, openEventList, openQuickAddEvent } from "../event/commands";
 import { eventsOnDate, readEvents } from "../event/store";
 import Upcoming from "./Upcoming";
 import { openEventPopover } from "./EventPopover";
@@ -83,6 +83,18 @@ export const mountCalendarRoot = (
   options: { inlineList?: boolean; tier?: Store<LayoutTier> } = {}
 ): Root => {
   const root = createRoot(container);
+  // A calendar file dropped on the calendar opens the import preview. Only real
+  // files count: dragging an entry row around carries no file
+  const hasFile = (e: DragEvent): boolean => e.dataTransfer?.types.includes("Files") ?? false;
+  container.addEventListener("dragover", (e) => {
+    if (hasFile(e as DragEvent)) e.preventDefault();
+  });
+  container.addEventListener("drop", (e) => {
+    const file = (e as DragEvent).dataTransfer?.files[0];
+    if (!file || !/\.ics$/i.test(file.name)) return;
+    e.preventDefault();
+    importDroppedIcs(app, file);
+  });
   root.render(
     <LayoutTierContext.Provider value={options.tier ?? null}>
     <Calendar

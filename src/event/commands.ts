@@ -4,6 +4,7 @@ import { GRANULARITY, NoteType } from "../enum";
 import { t } from "../i18n";
 import { EventListModal } from "../view/EventListModal";
 import { ExportIcsModal } from "../view/ExportIcsModal";
+import { IcsFilePicker, ImportIcsModal } from "../view/ImportIcsModal";
 import { MoveEventModal } from "../view/MoveEventModal";
 import { QuickAddEventModal } from "../view/QuickAddEventModal";
 import type { QuickAddPreset } from "../view/QuickAddEventModal";
@@ -15,6 +16,9 @@ import { sanitizeEvent } from "./sanitize";
 import { settingsStore } from "../state/settings";
 import { entriesInRange, serializeCalendar } from "../sync/icsExport";
 import { showInFolder, writeExportFile } from "../sync/icsFiles";
+import { parseIcs } from "../sync/icsImport";
+import type { IcsProblemCode } from "../sync/icsImport";
+import { planImport } from "../sync/icsPlan";
 import { moment } from "../util/moment";
 import { readEvents } from "./store";
 import {
@@ -337,6 +341,93 @@ export const openMoveEvent = (app: App, event: CalendarEvent): void => {
     event.start,
     (start) => void moveEventToDate(app, event.id, start)
   ).open();
+};
+
+/** Problems that drop an event from the file altogether, as opposed to caveats on a kept one. */
+const SKIPPING: readonly IcsProblemCode[] = ["missingStart", "badDate", "cancelled", "exception"];
+
+/** The largest `.ics` file read, in bytes: a calendar of any size a person keeps is far below it. */
+const MAX_ICS_BYTES = 5_000_000;
+
+/**
+ * Read a calendar file's text, show what importing it would do, and write what
+ * the user confirms through the same path a new entry takes. A damaged file
+ * explains itself and writes nothing.
+ */
+export const previewIcsImport = (app: App, name: string, text: string): void => {
+  const result = parseIcs(text);
+  if (result.fatal) {
+    new Notice(t(`import.fatal.${result.fatal}`), 10_000);
+    return;
+  }
+  const { eventDefaults } = settingsStore.read();
+  const rows = planImport(result.events, {
+    existing: readEvents(),
+    reminderColor: eventDefaults.reminderColor,
+    eventColor: eventDefaults.eventColor,
+    untitled: t("import.untitled"),
+    maxDays: MAX_EVENT_DAYS,
+  });
+  new ImportIcsModal(
+    app,
+    name,
+    rows,
+    result.problems,
+    result.problems.filter((p) => SKIPPING.includes(p.code)),
+    (chosen) => void writeImported(app, chosen)
+  ).open();
+};
+
+/** Write the confirmed rows: new entries are added, changed ones replace their previous copy. */
+const writeImported = async (
+  app: App,
+  rows: Array<{ event: CalendarEvent; previous?: CalendarEvent }>
+): Promise<void> => {
+  let created = 0;
+  let failed = 0;
+  for (const row of rows) {
+    const result = await upsertEvent(app, row.event, row.previous);
+    created += createdCount(result.touched);
+    failed += result.failed.length;
+  }
+  settle(app);
+  new Notice(
+    failed > 0
+      ? t("import.donePartial", { count: rows.length, failed })
+      : t("import.done", { count: rows.length, created }),
+    failed > 0 ? 10_000 : undefined
+  );
+};
+
+/** An `.ics` file dropped onto the calendar: read it here and preview its import. */
+export const importDroppedIcs = (app: App, file: File): void => {
+  if (file.size > MAX_ICS_BYTES) {
+    new Notice(t("import.tooBig"));
+    return;
+  }
+  void file.text().then(
+    (text) => previewIcsImport(app, file.name, text),
+    () => new Notice(t("import.readFailed"))
+  );
+};
+
+/** Pick an `.ics` file in the vault and preview its import. */
+export const openImportIcs = (app: App): void => {
+  const files = app.vault.getFiles().filter((f) => f.extension.toLowerCase() === "ics");
+  if (files.length === 0) {
+    new Notice(t("import.noFiles"));
+    return;
+  }
+  new IcsFilePicker(app, files, (file) => {
+    if (file.stat.size > MAX_ICS_BYTES) {
+      new Notice(t("import.tooBig"));
+      return;
+    }
+    void app.vault.cachedRead(file).then(
+      (text) => previewIcsImport(app, file.name, text),
+      () => new Notice(t("import.readFailed"))
+    );
+  }).open();
 };
 
 /**

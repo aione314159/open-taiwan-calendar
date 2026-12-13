@@ -4607,3 +4607,49 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 .otc-settings .otc-card .otc-category-tools > .clickable-icon {
   flex: 0 0 auto;
 }
+
+/* ---------- .ics import preview */
+.otc-import-list {
+  max-height: 50vh;
+  overflow-y: auto;
+  margin-bottom: 8px;
+}
+
+.otc-import-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--background-modifier-border);
+}
+
+.otc-import-row.is-exists,
+.otc-import-row.is-invalid {
+  color: var(--text-muted);
+}
+
+.otc-import-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.otc-import-title {
+  overflow-wrap: anywhere;
+}
+
+.otc-import-meta,
+.otc-import-note {
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
+
+.otc-import-status {
+  flex: 0 0 auto;
+  font-size: var(--font-ui-smaller);
+}
+
+.otc-import-summary {
+  margin-bottom: 4px;
+  font-size: var(--font-ui-smaller);
+  color: var(--text-muted);
+}
