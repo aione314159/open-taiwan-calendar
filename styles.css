@@ -4582,28 +4582,28 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   background: var(--background-modifier-hover);
 }
 
-/* ---------- a category row in settings: name field, colour, reorder and delete
-   share the one control track every other row uses. The name takes what the
-   fixed-size colour swatch and the icon buttons leave, so every row's field is
-   the same width and the right edge is the card's. */
-.otc-settings .otc-card .setting-item.otc-category-row .setting-item-control {
+/* ---------- a category row in settings: the name field has the control track
+   to itself, so it is exactly as wide as every other field on the page. The
+   colour swatch and the reorder and delete buttons sit in a column of their
+   own in front of it. Below 400px the shared narrow rule (more specific than
+   this one) stacks the row, and the tools take a line between the label and
+   the field. */
+.otc-settings .otc-card .setting-item.otc-category-row {
+  grid-template-columns: minmax(0, 1fr) auto var(--otc-control-col);
+}
+
+.otc-settings .otc-card .otc-category-tools {
   display: flex;
   align-items: center;
   gap: 8px;
 }
 
-.otc-settings .otc-card .setting-item.otc-category-row .setting-item-control > input[type="text"] {
-  flex: 1 1 0;
-  width: auto;
-  min-width: 0;
-}
-
-.otc-settings .otc-card .setting-item.otc-category-row .setting-item-control > input[type="color"] {
+.otc-settings .otc-card .otc-category-tools > input[type="color"] {
   flex: 0 0 48px;
   width: 48px;
   min-width: 48px;
 }
 
-.otc-settings .otc-card .setting-item.otc-category-row .setting-item-control > .clickable-icon {
+.otc-settings .otc-card .otc-category-tools > .clickable-icon {
   flex: 0 0 auto;
 }
