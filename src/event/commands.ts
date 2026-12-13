@@ -3,11 +3,14 @@ import { getDateFromFile } from "obsidian-daily-notes-interface";
 import { GRANULARITY, NoteType } from "../enum";
 import { t } from "../i18n";
 import { EventListModal } from "../view/EventListModal";
+import { MoveEventModal } from "../view/MoveEventModal";
 import { QuickAddEventModal } from "../view/QuickAddEventModal";
 import type { QuickAddPreset } from "../view/QuickAddEventModal";
+import { shiftedTo } from "./moveEvent";
 import {
   deleteEvent,
   findEvent,
+  moveEvent,
   refreshEvents,
   upsertEvent,
 } from "./noteStore";
@@ -90,6 +93,51 @@ export const commitEventEdit = async (
   savedNotice(edited.title, result);
 };
 
+/** How long the "deleted — undo" notice stays. */
+const UNDO_NOTICE_MS = 8000;
+
+/**
+ * Move an entry to start on another day, keeping its length and its reminder
+ * rule: what dropping a row on a date, or "Move to…", does.
+ *
+ * All or nothing (see `moveEvent`). The notice offers Undo, which is the same
+ * move back to the original dates.
+ */
+export const moveEventToDate = async (
+  app: App,
+  id: string,
+  start: string
+): Promise<void> => {
+  const previous = findEvent(id);
+  if (!previous || previous.start === start) return;
+  const edited = shiftedTo(previous, start);
+  const result = await moveEvent(app, previous, edited);
+  settle(app);
+  if (!result.ok) {
+    new Notice(t("notice.eventMoveFailed", { title: previous.title, date: result.failed[0] ?? start }), 10_000);
+    return;
+  }
+  const fragment = createFragment();
+  fragment.append(
+    t("notice.eventMoved", { title: previous.title, date: edited.start }),
+    " "
+  );
+  const undo = fragment.createEl("a", { text: t("notice.undo") });
+  const notice = new Notice(fragment, UNDO_NOTICE_MS);
+  undo.addEventListener("click", () => {
+    notice.hide();
+    void moveEvent(app, edited, previous).then((back) => {
+      settle(app);
+      new Notice(
+        back.ok
+          ? t("notice.eventRestored", { title: previous.title })
+          : t("notice.eventMoveFailed", { title: previous.title, date: back.failed[0] ?? previous.start }),
+        back.ok ? undefined : 10_000
+      );
+    });
+  });
+};
+
 /**
  * Mark an entry handled, or not.
  *
@@ -107,9 +155,6 @@ export const setEventDone = async (
     t(done ? "notice.eventDone" : "notice.eventUndone", { title: event.title })
   );
 };
-
-/** How long the "deleted — undo" notice stays. */
-const UNDO_NOTICE_MS = 8000;
 
 /**
  * Remove an entry from every note of its range. The notes themselves stay.
@@ -195,6 +240,16 @@ export const openEditEvent = (app: App, event: CalendarEvent): void => {
     app,
     (edited) => void commitEventEdit(app, event, edited),
     { existing: event, onDelete: () => void removeEvent(app, event.id) }
+  ).open();
+};
+
+/** Ask for a day and move the entry there: the keyboard route to what dragging does. */
+export const openMoveEvent = (app: App, event: CalendarEvent): void => {
+  new MoveEventModal(
+    app,
+    event.title,
+    event.start,
+    (start) => void moveEventToDate(app, event.id, start)
   ).open();
 };
 

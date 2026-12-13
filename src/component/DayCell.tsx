@@ -15,6 +15,15 @@ import { t } from "../i18n";
 import { formatUi } from "../util/uiMoment";
 import CellLabel from "./CellLabel";
 import EventBars, { entryTooltipLines } from "./EventBars";
+import {
+  clearDropRange,
+  dragRootOf,
+  dragSourceProps,
+  endEventDrag,
+  EVENT_DRAG_TYPE,
+  isEventDrag,
+  showDropRange,
+} from "./eventDrag";
 
 /**
  * The day's tooltip: date and weekday, the full lunar date, solar term,
@@ -58,6 +67,8 @@ export interface DayCellActions {
   contextMenu: (event: React.MouseEvent, date: Moment, disabled: boolean) => void;
   /** A title chip was clicked: show that entry's info card beside it. */
   openEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
+  /** An entry row was dropped on a day: move it there. */
+  moveEvent: (id: string, iso: string) => void;
   /** The "N more" chip was clicked: select the day, which the day panel follows. */
   selectDay: (iso: string) => void;
 }
@@ -279,6 +290,28 @@ const DayCell: React.FC<DayCellProps> = ({
       onKeyDown={(event) => {
         if (!actions.current.dayKey(event, date)) actions.current.handlers(date).onKeyDown?.(event);
       }}
+      // Only this plugin's own entry drags are accepted; text, files and other
+      // plugins' drags are neither claimed nor hinted, so they behave as before
+      onDragOver={(event) => {
+        if (!isEventDrag(event.dataTransfer.types)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        showDropRange(dragRootOf(event.currentTarget), iso);
+      }}
+      onDragLeave={(event) => {
+        if (!isEventDrag(event.dataTransfer.types)) return;
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          clearDropRange(dragRootOf(event.currentTarget));
+        }
+      }}
+      onDrop={(event) => {
+        if (!isEventDrag(event.dataTransfer.types)) return;
+        event.preventDefault();
+        const id = event.dataTransfer.getData(EVENT_DRAG_TYPE);
+        clearDropRange(dragRootOf(event.currentTarget));
+        endEventDrag();
+        if (id) actions.current.moveEvent(id, iso);
+      }}
       onContextMenu={(event) => actions.current.contextMenu(event, date, disabled)}
     >
       <span id={labelId} className="otc-sr-only">
@@ -311,6 +344,7 @@ const DayCell: React.FC<DayCellProps> = ({
                   "is-done": event.done,
                   "is-continued": event.start < iso,
                 })}
+                {...dragSourceProps(event)}
                 style={{ "--otc-event-color": event.color } as React.CSSProperties}
                 aria-label={t("chip.label", { title: event.title, date: formatUi(date, t("tooltip.dateFormat")) })}
                 // Opening an entry is not clicking the day: nothing here may

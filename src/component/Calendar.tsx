@@ -181,6 +181,8 @@ export interface CalendarProps {
   onOpenSettings: () => void;
   /** Shows an entry's info card beside the clicked chip or row. */
   onOpenEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
+  /** An entry row was dropped on a day: moves the entry (by id) to start there. */
+  onMoveEvent: (id: string, start: string) => void;
   /** Opens the quick-add dialog with the clicked day already filled in. */
   onAddEvent: (date: Moment) => void;
   /** Alt-click on a day: create its note without opening it. */
@@ -206,6 +208,7 @@ const Calendar: React.FC<CalendarProps> = ({
   isNoteTypeEnabled,
   onOpenSettings,
   onOpenEvent,
+  onMoveEvent,
   onAddEvent,
   onCreateQuietly,
   onShowEventList,
@@ -687,6 +690,7 @@ const Calendar: React.FC<CalendarProps> = ({
     },
     dayKey,
     openEvent: onOpenEvent,
+    moveEvent: onMoveEvent,
     selectDay: (iso) => selectDate(iso),
     contextMenu: (event, date, disabled) => {
       event.preventDefault();

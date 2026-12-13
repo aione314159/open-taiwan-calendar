@@ -21,6 +21,7 @@ import Collapse from "./Collapse";
 import { SectionTag } from "./Upcoming";
 import TruncatedText from "./TruncatedText";
 import SectionHeader from "./SectionHeader";
+import { dragSourceProps } from "./eventDrag";
 
 /** How many open to-dos the panel lists before saying "and N more". */
 const MAX_TASKS = 10;
@@ -115,6 +116,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
                 key={event.id}
                 type="button"
                 className="otc-upcoming-row"
+                {...dragSourceProps(event)}
                 onClick={(click) => actions.onOpenEvent(event, click.currentTarget)}
               >
                 <span

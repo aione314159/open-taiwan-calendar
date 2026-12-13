@@ -4,7 +4,7 @@ import { formatUi } from "../util/uiMoment";
 import { bindUiStyle } from "../util/uiStyle";
 import { diffDays, shortDate } from "../event/dateMath";
 import { formatReminderSummary } from "../event/offsets";
-import { openEditEvent, removeEvent, setEventDone } from "../event/commands";
+import { openEditEvent, openMoveEvent, removeEvent, setEventDone } from "../event/commands";
 import { openDailyNote } from "../event/noteStore";
 import type { CalendarEvent } from "../event/types";
 import { eventSectionsStore } from "../note/sections";
@@ -95,6 +95,7 @@ export const openEventPopover = (app: App, event: CalendarEvent, anchor: HTMLEle
     });
   }
   act(t("settings.eventEditAction"), () => openEditEvent(app, event));
+  act(t("popover.move"), () => openMoveEvent(app, event));
   act(t("settings.eventDeleteAction"), () => void removeEvent(app, event.id), "mod-warning");
   act(t("dayPanel.openNote"), () => void openDailyNote(app, event.start));
 
