@@ -2134,14 +2134,6 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   font-size: var(--font-ui-small);
 }
 
-.otc-holiday-stats-title {
-  padding-left: 0;
-}
-
-.otc-holiday-stats.is-collapsed .otc-upcoming-head::before {
-  content: "▸ ";
-}
-
 .otc-holiday-stats-summary {
   color: var(--text-muted);
 }
@@ -2713,22 +2705,6 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   font-size: var(--font-ui-small);
 }
 
-.otc-upcoming-head {
-  width: 100%;
-  justify-content: flex-start;
-  font-weight: var(--font-semibold);
-  box-shadow: none;
-  background: transparent;
-}
-
-.otc-upcoming-head::before {
-  content: "▾ ";
-}
-
-.otc-upcoming.is-collapsed .otc-upcoming-head::before {
-  content: "▸ ";
-}
-
 .otc-upcoming-empty {
   padding: 4px 8px;
   color: var(--text-muted);
@@ -2833,14 +2809,6 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 .otc-day-panel-body {
   max-height: 40vh;
   overflow-y: auto;
-}
-
-.otc-day-panel.is-collapsed .otc-upcoming-head::before {
-  content: "▸ ";
-}
-
-.otc-day-panel .otc-upcoming-head::before {
-  content: "▾ ";
 }
 
 .otc-day-panel-box {
@@ -3309,13 +3277,6 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   font-size: var(--font-ui-smaller);
 }
 
-.otc-day-panel .otc-upcoming-head,
-.otc-upcoming .otc-upcoming-head {
-  height: auto;
-  padding: 3px 6px;
-  font-size: var(--font-ui-small);
-}
-
 .otc-day-panel .otc-upcoming-row,
 .otc-upcoming .otc-upcoming-row {
   padding: 2px 6px;
@@ -3376,8 +3337,7 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 
 /* Section header: one line, muted, no fill; the chevron is drawn, not typed */
 .otc-panel-head,
-.otc-day-panel .otc-upcoming-head,
-.otc-upcoming .otc-upcoming-head {
+.otc-section-toggle {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -3413,14 +3373,11 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   height: auto;
 }
 
-.otc-day-panel .otc-upcoming-head:hover,
-.otc-upcoming .otc-upcoming-head:hover {
+.otc-section-toggle:hover {
   background: transparent;
   color: var(--text-normal);
 }
 
-.otc-day-panel .otc-upcoming-head::before,
-.otc-upcoming .otc-upcoming-head::before,
 .otc-event-past-toggle::before {
   content: "";
   flex: 0 0 auto;
@@ -3433,8 +3390,6 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   transition: transform 120ms ease;
 }
 
-.otc-day-panel.is-collapsed .otc-upcoming-head::before,
-.otc-upcoming.is-collapsed .otc-upcoming-head::before,
 .otc-event-past-toggle[aria-expanded="false"]::before {
   content: "";
   transform: rotate(-45deg);
@@ -3610,8 +3565,7 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 }
 
 .otc-event-list-panel .otc-event-past-toggle,
-.otc-event-list-modal .otc-event-past-toggle,
-.otc-upcoming .otc-event-past-toggle {
+.otc-event-list-modal .otc-event-past-toggle {
   height: 24px;
   margin: 4px 0 0;
   padding: 0 4px;
@@ -3622,14 +3576,8 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 }
 
 .otc-event-list-panel .otc-event-past-toggle:hover,
-.otc-event-list-modal .otc-event-past-toggle:hover,
-.otc-upcoming .otc-event-past-toggle:hover {
+.otc-event-list-modal .otc-event-past-toggle:hover {
   background: var(--background-modifier-hover);
-}
-
-/* The upcoming list's fold line sits on the section's gutter, like its date lines */
-.otc-upcoming .otc-event-past-toggle {
-  padding: 0 4px 0 var(--otc-panel-gutter);
 }
 
 /* This year's finished entries under the upcoming list: faded like the list
@@ -3723,19 +3671,6 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   background: var(--otc-surface-head-dock);
 }
 
-/* The chevron hangs in the gutter, so every header's text starts on the same
-   line as the rows below it */
-.otc-day-panel .otc-upcoming-head,
-.otc-upcoming .otc-upcoming-head {
-  gap: 0;
-  padding-left: 0;
-}
-
-.otc-day-panel .otc-upcoming-head::before,
-.otc-upcoming .otc-upcoming-head::before {
-  margin: 0 1px 0 0;
-}
-
 /* "⋯" at the top right of its row, level with the title's first line */
 .otc-event-list-panel .otc-event-row-more {
   flex: 0 0 auto;
@@ -3749,11 +3684,6 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 .otc-day-panel,
 .otc-upcoming {
   --otc-panel-gutter: 10px;
-}
-
-.otc-day-panel .otc-upcoming-head,
-.otc-upcoming .otc-upcoming-head {
-  padding-left: 2px;
 }
 
 /* ---------- the list dialog: same clean rows and tabs as the sidebar panel.
@@ -4351,4 +4281,90 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
     justify-self: end;
     margin-top: 2px;
   }
+}
+
+/* ============================================================
+   Section headers: one component for the holiday statistics, the day panel and
+   the "coming up" list (and, smaller, the folded "finished" line inside the
+   last). The fold indicator is Obsidian's chevron icon, rotated by state; no
+   text glyph is generated by CSS, so screen readers hear the title and
+   aria-expanded only.
+   ============================================================ */
+.otc-section-head {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.otc-section-toggle {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  gap: 2px;
+  padding: 0 4px 0 2px;
+  cursor: pointer;
+  border: none;
+  border-radius: var(--radius-s);
+}
+
+.otc-section-toggle:focus-visible {
+  outline: 2px solid var(--interactive-accent);
+  outline-offset: -2px;
+}
+
+.otc-section-chevron {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  transition: transform var(--otc-motion-fast, 120ms) ease;
+}
+
+.otc-section-chevron svg {
+  width: 14px;
+  height: 14px;
+}
+
+.otc-section-head.is-collapsed .otc-section-chevron {
+  transform: rotate(-90deg);
+}
+
+.otc-section-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.otc-section-aside {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-weight: var(--font-normal);
+  color: var(--text-faint);
+}
+
+.otc-section-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+}
+
+/* The smaller fold line inside a section ("finished (n)") */
+.otc-section-head.is-sub .otc-section-toggle {
+  height: 24px;
+  font-weight: var(--font-normal);
+}
+
+.otc-section-head.is-sub .otc-section-chevron {
+  width: 14px;
+  height: 14px;
+}
+
+.otc-section-head.is-sub .otc-section-chevron svg {
+  width: 12px;
+  height: 12px;
 }

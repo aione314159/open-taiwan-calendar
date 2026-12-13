@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useId, useMemo } from "react";
 import classNames from "classnames";
 import { moment } from "../util/moment";
 import type { Moment } from "../util/moment";
@@ -7,6 +7,7 @@ import type { RocHolidayEntry } from "../holiday/types";
 import { t } from "../i18n";
 import { patchSettings, useSetting } from "../state/settings";
 import Collapse from "./Collapse";
+import SectionHeader from "./SectionHeader";
 
 /**
  * Days off and long weekends for what the grid shows: the month in the month
@@ -19,6 +20,7 @@ const HolidayStats: React.FC<{
   overrides?: Record<number, RocHolidayEntry[]>;
   onSaveSettings: () => void;
 }> = ({ mode, anchor, overrides, onSaveSettings }) => {
+  const bodyId = `otc-holiday-stats-${useId().replace(/:/g, "")}`;
   const collapsed = useSetting((state) => state.appearance.holidayStatsCollapsed);
   const unit = mode === "month" ? "month" : "year";
   const startIso = anchor.clone().startOf(unit).format("YYYY-MM-DD");
@@ -44,16 +46,14 @@ const HolidayStats: React.FC<{
 
   return (
     <div className={classNames("otc-holiday-stats", { "is-collapsed": collapsed })}>
-      {/* Same fold-to-heading button as the day panel and the upcoming list */}
-      <button
-        type="button"
-        className="otc-upcoming-head otc-holiday-stats-title"
-        aria-expanded={!collapsed}
-        onClick={toggle}
-      >
-        {t("holidayStats.title", { period })}
-      </button>
-      <Collapse open={!collapsed}>
+      {/* The same section header as the day panel and the upcoming list */}
+      <SectionHeader
+        title={t("holidayStats.title", { period })}
+        expanded={!collapsed}
+        onToggle={toggle}
+        controls={bodyId}
+      />
+      <Collapse open={!collapsed} id={bodyId}>
       <div className="otc-holiday-stats-summary">
         {t("holidayStats.summary", {
           total: stats.daysOff,

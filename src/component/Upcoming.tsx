@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useId, useState } from "react";
 import classNames from "classnames";
 import { diffDays, shortDate } from "../event/dateMath";
 import { phaseOf } from "../event/phase";
@@ -9,6 +9,7 @@ import { useEventSections } from "../note/sections";
 import { patchSettings, useSetting } from "../state/settings";
 import { useToday } from "./Calendar";
 import TruncatedText from "./TruncatedText";
+import SectionHeader from "./SectionHeader";
 import Collapse from "./Collapse";
 import { useCalendarView } from "../state/view";
 import { moment } from "../util/moment";
@@ -65,6 +66,9 @@ const Upcoming: React.FC<{
   onEdit: (event: CalendarEvent) => void;
   onSaveSettings: () => void;
 }> = ({ onEdit, onSaveSettings }) => {
+  const instance = useId().replace(/:/g, "");
+  const bodyId = `otc-upcoming-${instance}`;
+  const pastId = `otc-upcoming-past-${instance}`;
   const events = useEvents((state) => state);
   const sections = useEventSections((state) => state);
   const show = useSetting((state) => state.appearance.upcoming);
@@ -148,10 +152,13 @@ const Upcoming: React.FC<{
 
   return (
     <div className={classNames("otc-upcoming", { "is-collapsed": collapsed })}>
-      <button type="button" className="otc-upcoming-head" aria-expanded={!collapsed} onClick={toggle}>
-        {t(isThisYear ? "upcoming.title" : "upcoming.titleYear", { year })}
-      </button>
-      <Collapse open={!collapsed}>
+      <SectionHeader
+        title={t(isThisYear ? "upcoming.title" : "upcoming.titleYear", { year })}
+        expanded={!collapsed}
+        onToggle={toggle}
+        controls={bodyId}
+      />
+      <Collapse open={!collapsed} id={bodyId}>
           {aheadGroups.length === 0 ? (
             <div className="otc-upcoming-empty">{t(isThisYear ? "upcoming.empty" : "upcoming.emptyYear", { year })}</div>
           ) : (
@@ -159,15 +166,17 @@ const Upcoming: React.FC<{
           )}
           {pastGroups.length > 0 && (
             <>
-              <button
-                type="button"
-                className="otc-event-past-toggle"
-                aria-expanded={showPast}
-                onClick={() => setShowPast(!showPast)}
-              >
-                {t("upcoming.past", { count: past.length })}
-              </button>
-              {showPast && pastGroups.map((group) => renderGroup(group, true))}
+              <SectionHeader
+                sub
+                title={t("upcoming.pastTitle")}
+                aside={String(past.length)}
+                expanded={showPast}
+                onToggle={() => setShowPast(!showPast)}
+                controls={pastId}
+              />
+              <div id={pastId} hidden={!showPast}>
+                {showPast && pastGroups.map((group) => renderGroup(group, true))}
+              </div>
             </>
           )}
       </Collapse>

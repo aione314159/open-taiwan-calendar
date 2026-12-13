@@ -9,8 +9,12 @@ import classNames from "classnames";
  * closing), which also takes it out of the tab order and the accessibility
  * tree; `aria-hidden` states the same for the cases that read the attribute.
  */
-const Collapse: React.FC<{ open: boolean; children: React.ReactNode }> = ({ open, children }) => (
-  <div className={classNames("otc-collapse", { "is-collapsed": !open })} aria-hidden={!open}>
+const Collapse: React.FC<{ open: boolean; id?: string; children: React.ReactNode }> = ({
+  open,
+  id,
+  children,
+}) => (
+  <div id={id} className={classNames("otc-collapse", { "is-collapsed": !open })} aria-hidden={!open}>
     <div className="otc-collapse-inner">{children}</div>
   </div>
 );

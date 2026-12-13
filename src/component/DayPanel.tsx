@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useId, useState } from "react";
 import classNames from "classnames";
 import type { TFile } from "obsidian";
 import * as dni from "obsidian-daily-notes-interface";
@@ -18,6 +18,7 @@ import { moment } from "../util/moment";
 import Collapse from "./Collapse";
 import { SectionTag } from "./Upcoming";
 import TruncatedText from "./TruncatedText";
+import SectionHeader from "./SectionHeader";
 
 /** How many open to-dos the panel lists before saying "and N more". */
 const MAX_TASKS = 10;
@@ -37,6 +38,7 @@ export interface DayPanelActions {
  * entries, and the first open to-dos of its note.
  */
 const DayPanel: React.FC<DayPanelActions> = (actions) => {
+  const bodyId = `otc-day-panel-${useId().replace(/:/g, "")}`;
   const show = useSetting((state) => state.appearance.dayPanel);
   const collapsed = useSetting((state) => state.appearance.dayPanelCollapsed);
   const overrides = useSetting((state) => state.holidayOverrides);
@@ -93,11 +95,13 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
 
   return (
     <div className={classNames("otc-day-panel", { "is-collapsed": collapsed })}>
-      <button type="button" className="otc-upcoming-head" aria-expanded={!collapsed} onClick={toggle}>
-        {t("dayPanel.title", { date: date.format(t("dayPanel.dateFormat")), lunar })}
-        {festival ? ` · ${festival}` : ""}
-      </button>
-      <Collapse open={!collapsed}>
+      <SectionHeader
+        title={`${t("dayPanel.title", { date: date.format(t("dayPanel.dateFormat")), lunar })}${festival ? ` · ${festival}` : ""}`}
+        expanded={!collapsed}
+        onToggle={toggle}
+        controls={bodyId}
+      />
+      <Collapse open={!collapsed} id={bodyId}>
         <div className="otc-day-panel-body">
           {dayEvents.length === 0 ? (
             <div className="otc-upcoming-empty">{t("dayPanel.noEvents")}</div>
