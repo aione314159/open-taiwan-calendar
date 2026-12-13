@@ -28,6 +28,50 @@ body {
   --otc-on-badge: #ffffff; /* text colour on a badge; contrast baselines are in the --otc-badge-bg-* comments above */
 }
 
+/* ============================================================
+   Surface tokens (UI style foundation).
+   Every calendar surface -- panel, card, popover, divider, corner, shadow,
+   blur -- reads these instead of naming an Obsidian variable or a number
+   itself, so a UI style only has to override the tokens.
+   Where they live: on `.otc-ui`, a class that src/util/uiStyle.ts puts on the
+   sidebar view container, the floating panel and the calendar root, together
+   with one `.otc-style-*` class. They are not on :root / body for the same
+   reason as the block above (Obsidian's own variables are defined on body, and
+   a token that references them must be resolved at or below that level).
+   Why `.otc-ui` and not `.otc-style-classic` alone: `.otc-ui` is always
+   present, so a style class this build does not know (a hand-edited data.json,
+   a class swapped in the developer tools) still resolves to the classic values
+   instead of leaving every token undefined. A style rule has to come after this
+   block and have the same specificity to win.
+   The classic values below equal what the rules used before the tokens
+   existed; this block moves values, it does not change the look.
+   ============================================================ */
+.otc-ui,
+.otc-style-classic {
+  --otc-surface-panel: transparent; /* the grid's own panel; classic has no fill, the leaf shows through */
+  --otc-surface-card: transparent; /* the day panel, the upcoming list and the list panel */
+  --otc-surface-float: var(--background-primary); /* the jump / legend popover */
+  --otc-surface-window: color-mix(in srgb, var(--background-primary) 92%, transparent); /* the floating panel */
+  --otc-surface-head: var(--background-primary); /* sticky section header */
+  --otc-surface-head-dock: var(--background-secondary); /* the same header in a side dock leaf */
+  --otc-border: var(--background-modifier-border);
+  --otc-radius-s: var(--radius-s);
+  --otc-radius-m: var(--radius-m);
+  --otc-radius-l: 12px; /* the floating panel */
+  --otc-radius-card: 0; /* the panel / card surfaces above */
+  --otc-radius-control: 4px; /* toolbar buttons, title items */
+  --otc-radius-cell: 4px; /* date cells */
+  --otc-radius-group: 4px; /* the month / year switch frame */
+  --otc-radius-badge: 8px;
+  --otc-shadow-s: var(--shadow-s);
+  --otc-shadow-l: var(--shadow-l);
+  --otc-shadow-card: none;
+  --otc-blur-panel: none; /* backdrop-filter of the panel / card surfaces */
+  --otc-blur-float: none; /* backdrop-filter of the popover */
+  --otc-blur-window: blur(14px); /* backdrop-filter of the floating panel */
+  --otc-highlight: none; /* inset edge highlight, used by the glass styles */
+}
+
 /* 12% of orange over a light ground reads as a wash; over a dark one it is
    invisible, hence the stronger mix here. Kept next to the day rule's logic
    rather than in the token block at the top, because it is one value for one
@@ -49,12 +93,12 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  border-radius: 12px;
-  box-shadow: var(--shadow-l);
-  border: 1px solid var(--background-modifier-border);
-  background: color-mix(in srgb, var(--background-primary) 92%, transparent);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  border-radius: var(--otc-radius-l);
+  box-shadow: var(--otc-shadow-l);
+  border: 1px solid var(--otc-border);
+  background: var(--otc-surface-window);
+  backdrop-filter: var(--otc-blur-window);
+  -webkit-backdrop-filter: var(--otc-blur-window);
 }
 
 .otc-floating-header {
@@ -63,7 +107,7 @@ body {
   gap: 4px;
   padding: 4px 8px;
   cursor: move;
-  border-bottom: 1px solid var(--background-modifier-border);
+  border-bottom: 1px solid var(--otc-border);
   user-select: none;
   flex-shrink: 0;
 }
@@ -884,7 +928,7 @@ body {
   padding: 4px;
   border: none;
   box-shadow: none;
-  border-radius: 4px;
+  border-radius: var(--otc-radius-control);
   background: transparent;
   color: var(--text-muted);
   cursor: pointer;
@@ -916,7 +960,7 @@ body {
   flex-shrink: 0;
   display: inline-flex;
   border: 1px solid var(--divider-color);
-  border-radius: 4px;
+  border-radius: var(--otc-radius-group);
   overflow: hidden;
 }
 
@@ -977,7 +1021,7 @@ body {
   position: relative;
   white-space: nowrap;
   padding: 0 4px;
-  border-radius: 4px;
+  border-radius: var(--otc-radius-control);
   cursor: pointer;
 }
 
@@ -1062,7 +1106,7 @@ body {
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: 4px;
+  border-radius: var(--otc-radius-cell);
   background: transparent;
   color: var(--text-normal);
   transition: background 300ms;
@@ -1173,7 +1217,7 @@ body {
   font-size: 10px;
   line-height: 15px;
   text-align: center;
-  border-radius: 8px;
+  border-radius: var(--otc-radius-badge);
   background: var(--otc-badge-bg-blue);
   color: var(--otc-on-badge, #fff);
 }
@@ -1938,10 +1982,12 @@ body {
   right: 8px;
   z-index: 10;
   padding: 8px;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-m);
-  background: var(--background-primary);
-  box-shadow: var(--shadow-s);
+  border: 1px solid var(--otc-border);
+  border-radius: var(--otc-radius-m);
+  background: var(--otc-surface-float);
+  box-shadow: var(--otc-shadow-s);
+  backdrop-filter: var(--otc-blur-float);
+  -webkit-backdrop-filter: var(--otc-blur-float);
 }
 
 .otc-jump-text {
@@ -2481,8 +2527,8 @@ body {
   padding: 4px 6px;
   max-height: 45vh;
   overflow-y: auto;
-  border: 1px solid var(--background-modifier-border);
-  border-radius: var(--radius-m);
+  border: 1px solid var(--otc-border);
+  border-radius: var(--otc-radius-m);
 }
 
 .otc-event-list-panel .otc-event-row-text[role="button"] {
@@ -2620,7 +2666,7 @@ body {
   --otc-panel-gutter: 8px;
   margin: 0;
   padding: 6px 0 4px;
-  border-top: 1px solid var(--background-modifier-border);
+  border-top: 1px solid var(--otc-border);
   font-size: var(--font-ui-smaller);
 }
 
@@ -2628,7 +2674,7 @@ body {
   margin: 4px 0 0;
   padding: 0;
   border: none;
-  border-top: 1px solid var(--background-modifier-border);
+  border-top: 1px solid var(--otc-border);
   border-radius: 0;
   max-height: 45vh;
 }
@@ -2655,7 +2701,7 @@ body {
   position: sticky;
   top: 0;
   z-index: 1;
-  background: var(--background-primary);
+  background: var(--otc-surface-head);
 }
 
 .otc-panel-title {
@@ -2979,7 +3025,7 @@ body {
 /* The sticky header takes the leaf's own background, not a lighter band:
    a leaf in a side dock is painted --background-secondary */
 .mod-sidedock .otc-panel-head {
-  background: var(--background-secondary);
+  background: var(--otc-surface-head-dock);
 }
 
 /* The chevron hangs in the gutter, so every header's text starts on the same

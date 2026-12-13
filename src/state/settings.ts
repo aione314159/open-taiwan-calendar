@@ -38,8 +38,23 @@ export enum DotSize {
   Large = "Large",
 }
 
+/**
+ * Which look the calendar surfaces are drawn in.
+ *
+ * Like DotSize, the string values are the keys stored in data.json and must
+ * never be renamed. Later styles add their own member here.
+ */
+export enum UiStyle {
+  Classic = "classic",
+}
+
 export interface AppearanceSetting {
   layout: LayoutMode;
+  /**
+   * The surface style of the calendar, its panels and its dialogs. A missing or
+   * unknown value is treated as `classic` (see util/uiStyle.ts).
+   */
+  uiStyle: UiStyle;
   /**
    * The size of the "has a note" dot and the event dots.
    *
@@ -244,6 +259,7 @@ export const defaultSetting: PluginSetting = {
   ...blankNoteConfigs(),
   appearance: {
     layout: LayoutMode.Normal,
+    uiStyle: UiStyle.Classic,
     dotSize: DotSize.Small,
     pastTimeTransparent: false,
     hoverPreview: true,
