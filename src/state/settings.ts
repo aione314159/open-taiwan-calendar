@@ -3,6 +3,7 @@ import type { Category } from "../event/categories";
 import { ReminderChannel } from "../event/types";
 import type { RocHolidayEntry } from "../holiday/types";
 import type { ExternalCalendarSetting } from "../sync/external";
+import type { MacosPushSetting } from "../sync/macosPush";
 import { deepMerge } from "../util/object";
 import { Store, useStoreValue } from "./store";
 
@@ -284,6 +285,11 @@ export type PluginSetting = Record<NoteType, NoteConfig> & {
    */
   externalCalendars: ExternalCalendarSetting[];
   /**
+   * Pushing the plugin's own entries into one calendar of the macOS Calendar
+   * app, one way. Off by default; see src/sync/macosPush.ts.
+   */
+  macosPush: MacosPushSetting;
+  /**
    * Which reminders have already fired, keyed by `<event id>#<offset>` and
    * holding the `YYYY-MM-DD` they fired on.
    *
@@ -416,6 +422,7 @@ export const defaultSetting: PluginSetting = {
   categories: [],
   hiddenCategories: [],
   externalCalendars: [],
+  macosPush: { enabled: false, calendar: "", confirmed: false, mapping: [] },
   reminderState: {},
   lastSweepDate: "",
   snoozeState: {},
