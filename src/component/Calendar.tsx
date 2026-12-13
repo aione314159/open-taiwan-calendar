@@ -41,6 +41,8 @@ import type { PageTurn } from "../util/pageTurn";
 import { uiStyleClasses } from "../util/uiStyle";
 import { NoteType } from "../enum";
 import { getLocale, t } from "../i18n";
+import { useLocale } from "../i18n/useLocale";
+import { formatUi, uiWeekdaysMin } from "../util/uiMoment";
 import type { TranslationKey } from "../i18n";
 import DayCell from "./DayCell";
 import type { DayCellActions } from "./DayCell";
@@ -253,6 +255,8 @@ const Calendar: React.FC<CalendarProps> = ({
   // palette or the appearance settings has to move this button too.
   const isDark = useSyncExternalStore(subscribeColorScheme, isDarkMode);
 
+  // Renders again when the language setting changes
+  const locale = useLocale();
   const tier = useLayoutTier();
   const today = useToday();
   // The month shown and the view live in a store outside this tree, so a
@@ -550,14 +554,17 @@ const Calendar: React.FC<CalendarProps> = ({
       hoverPreview,
       onCreateQuietly,
       selectOnClick,
+      // The "switched off" hint on a disabled cell is text
+      locale,
     ]
   );
 
   /** The weekday row, from the first column. `weekdaysMin()` starts on Sunday. */
   const weekdayNames = useMemo(() => {
-    const names = moment.weekdaysMin();
+    const names = uiWeekdaysMin();
     return [...names.slice(firstDow), ...names.slice(0, firstDow)];
-  }, [firstDow]);
+    // `locale` is not read inside, but it is what the names depend on
+  }, [firstDow, locale]);
 
   /**
    * Whole weeks of days, starting from the first-column day on or before the
@@ -724,6 +731,7 @@ const Calendar: React.FC<CalendarProps> = ({
         actions={cellActions}
         chips={tier !== "narrow"}
         chipRows={tier !== "narrow" ? chipRows : 0}
+        locale={locale}
       />
     );
   };
@@ -766,7 +774,7 @@ const Calendar: React.FC<CalendarProps> = ({
         >
           <span className="otc-month-name">
             {t("calendar.monthCell", {
-              month: date.format(t("calendar.monthCellFormat")),
+              month: formatUi(date, t("calendar.monthCellFormat")),
               // A solar month straddles two lunar months; the earlier one wins
               lunar: formatMonth(date),
             })}
@@ -784,6 +792,7 @@ const Calendar: React.FC<CalendarProps> = ({
             selectedIso={selectedIso.startsWith(monthKey_) ? selectedIso : ""}
             labelPrefix={labelPrefix}
             onPickDay={pickMiniDay}
+            locale={locale}
           />
         )}
       </div>
@@ -844,7 +853,7 @@ const Calendar: React.FC<CalendarProps> = ({
           </div>
         );
       }),
-    [anchor, notes, cellHandlers]
+    [anchor, notes, cellHandlers, locale]
   );
 
   const titleParts: Array<[NoteType, string]> =
@@ -863,8 +872,8 @@ const Calendar: React.FC<CalendarProps> = ({
           ],
         ]
       : [
-          [NoteType.YEARLY, anchor.format(t("calendar.headerYearFormat"))],
-          [NoteType.MONTHLY, anchor.format(t("calendar.headerMonthFormat"))],
+          [NoteType.YEARLY, formatUi(anchor, t("calendar.headerYearFormat"))],
+          [NoteType.MONTHLY, formatUi(anchor, t("calendar.headerMonthFormat"))],
           [NoteType.QUARTERLY, t("calendar.headerQuarter", { quarter: anchor.format("Q") })],
         ];
   const weekMonday = weekDays[mondayColumn(firstDow)];

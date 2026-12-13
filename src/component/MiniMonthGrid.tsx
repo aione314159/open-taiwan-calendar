@@ -12,6 +12,8 @@ export interface MiniMonthGridProps {
   /** Unique per calendar, for the cells' accessible names. */
   labelPrefix: string;
   onPickDay: (iso: string) => void;
+  /** The plugin's language: the grid is memoised, and its names change with it. */
+  locale: string;
 }
 
 /**
@@ -65,6 +67,7 @@ const equal = (a: MiniMonthGridProps, b: MiniMonthGridProps): boolean =>
   a.todayIso === b.todayIso &&
   a.selectedIso === b.selectedIso &&
   a.labelPrefix === b.labelPrefix &&
-  a.onPickDay === b.onPickDay;
+  a.onPickDay === b.onPickDay &&
+  a.locale === b.locale;
 
 export default React.memo(MiniMonthGrid, equal);

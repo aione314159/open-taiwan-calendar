@@ -12,6 +12,7 @@ import { buildOffsetPicker } from "./offsetPicker";
 import type { OffsetPicker } from "./offsetPicker";
 import { markSettingRowShapes } from "./settingRowShape";
 import { moment } from "../util/moment";
+import { formatUi } from "../util/uiMoment";
 import { styleModal } from "../util/uiStyle";
 
 const ISO_DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -449,12 +450,12 @@ export class QuickAddEventModal extends Modal {
           : t("quickAdd.daysAgo", { count: -away });
     const text =
       start === end
-        ? t("quickAdd.summaryDay", { date: start, weekday: day.format("dddd"), distance })
+        ? t("quickAdd.summaryDay", { date: start, weekday: formatUi(day, "dddd"), distance })
         : t("quickAdd.summaryRange", { start, end, days: diffDays(start, end) + 1 });
     el.setText(
       this.sentenceMatchedDate
         ? text
-        : t("quickAdd.summaryNoDate", { date: start, weekday: day.format("dddd") })
+        : t("quickAdd.summaryNoDate", { date: start, weekday: formatUi(day, "dddd") })
     );
     el.toggleClass("is-warning", !this.sentenceMatchedDate);
   }

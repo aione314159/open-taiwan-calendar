@@ -22,7 +22,7 @@ import type { RocHolidayEntry } from "src/holiday/types";
 import { readPath } from "src/util/object";
 import { normalizeUpcomingLimit, normalizeUpcomingRange } from "src/event/upcoming";
 import { noteConfigMap, noteTypeLabel } from "src/enum/noteConfig";
-import { t } from "src/i18n";
+import { normalizeLanguage, setLanguagePreference, t } from "src/i18n";
 import type { TranslationKey } from "src/i18n";
 import { LATEST_OFFICIAL_YEAR } from "src/holiday/rocHolidayData";
 import type { NoteConfigItem } from "src/enum/noteConfig";
@@ -157,6 +157,7 @@ export default class MainSettingTable extends PluginSettingTab {
   getSettingDefinitions(): SettingDefinitionItem[] {
     return [
       this.hero(),
+      this.languageGroup(),
       this.appearanceGroup(),
       this.floatingGroup(),
       this.holidayGroup(),
@@ -341,6 +342,14 @@ export default class MainSettingTable extends PluginSettingTab {
           dayClickAction: value === "select" ? "select" : "open",
         }));
         break;
+      case "language":
+        // Applied at once: the open calendars and the floating panel follow
+        // the language store, and this page is drawn again in the new language
+        this.plugin.writeOptions(() => ({ language: normalizeLanguage(value) }));
+        setLanguagePreference(value);
+        this.plugin.saveOptions();
+        this.update();
+        return;
       case "ribbonAction":
         this.plugin.writeOptions(() => ({
           ribbonAction:
@@ -733,6 +742,37 @@ export default class MainSettingTable extends PluginSettingTab {
             min: MIN_FLOATING_WIDTH,
           },
         },
+      ],
+    };
+  }
+
+  /** The language card, first on the page: the choice and what a change leaves for a reload. */
+  private languageGroup(): SettingDefinitionItem {
+    return {
+      type: "group",
+      cls: "otc-card",
+      items: [
+        this.cardHead(
+          "languages",
+          t("settings.languageCardTitle"),
+          t("settings.languageCardSubtitle")
+        ),
+        {
+          name: t("settings.languageName"),
+          desc: t("settings.languageDesc"),
+          control: {
+            type: "dropdown",
+            key: "language",
+            options: {
+              auto: t("settings.languageAuto"),
+              "zh-TW": t("settings.languageZhTw"),
+              en: t("settings.languageEn"),
+            },
+          },
+        },
+        this.paragraph(t("settings.languageReloadNote"), (el) => {
+          el.setText(t("settings.languageReloadNote"));
+        }),
       ],
     };
   }

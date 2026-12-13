@@ -5,6 +5,7 @@ import type { CalendarEvent } from "../event/types";
 import { NO_ITEMS } from "../event/dayIndex";
 import type { RocHolidayEntry } from "../holiday/types";
 import { t } from "../i18n";
+import { formatUi } from "../util/uiMoment";
 import { formatDate } from "../note/format";
 import type { TaskCount } from "../note/taskStats";
 
@@ -62,7 +63,7 @@ const WeekView: React.FC<WeekViewProps> = ({
       const entries = eventsByDay.get(iso) ?? NO_ITEMS;
       const open = taskStats?.[iso]?.open ?? 0;
       const dayHandlers = handlers(date);
-      const dateLabel = date.format(t("tooltip.dateFormat"));
+      const dateLabel = formatUi(date, t("tooltip.dateFormat"));
       return (
         <div
           key={iso}
@@ -88,7 +89,7 @@ const WeekView: React.FC<WeekViewProps> = ({
             }}
             id={`${labelPrefix}-${iso}`}
           >
-            <span className="otc-week-weekday">{date.format("ddd")}</span>
+            <span className="otc-week-weekday">{formatUi(date, "ddd")}</span>
             <span className="otc-week-date">{date.date()}</span>
             <span className="otc-week-lunar">{dateStr}</span>
             {hasNote(date) && <span className="otc-week-note-dot" aria-hidden="true" />}

@@ -12,6 +12,7 @@ import { HOLIDAY_SHORT_NAME_KEYS } from "../holiday/shortNames";
 import { getRocFestivalLabel } from "../holiday/rocHoliday";
 import type { RocHolidayEntry } from "../holiday/types";
 import { t } from "../i18n";
+import { formatUi } from "../util/uiMoment";
 import CellLabel from "./CellLabel";
 import EventBars, { entryTooltipLines } from "./EventBars";
 
@@ -30,7 +31,7 @@ const dayTooltip = (
   const { chineseYear, chineseMonth, chineseDay, solarTerm } = buildLunarFields(date.toDate());
   const festival = getRocFestivalLabel(date.toDate(), overrides);
   return [
-    date.format(t("tooltip.dateFormat")),
+    formatUi(date, t("tooltip.dateFormat")),
     t("tooltip.lunar", { lunar: `${chineseYear}${chineseMonth}${chineseDay}` }),
     solarTerm ? t("tooltip.solarTerm", { term: solarTerm }) : "",
     festival ?? "",
@@ -96,6 +97,8 @@ export interface DayCellProps {
   chips: boolean;
   /** How many chip rows the cell has room for (measured from its height). */
   chipRows: number;
+  /** The plugin's language: the cell is memoised, and its texts change with it. */
+  locale: string;
 }
 
 /**
@@ -196,7 +199,7 @@ const DayCell: React.FC<DayCellProps> = ({
   // The accessible name lives in a hidden span: aria-label would also be
   // shown by Obsidian as a tooltip, and the tooltip has its own content
   const a11yName = [
-    date.format(t("tooltip.dateFormat")),
+    formatUi(date, t("tooltip.dateFormat")),
     dateStr,
     isToday ? t("a11y.today") : "",
     isSelected ? t("a11y.selected") : "",
@@ -309,7 +312,7 @@ const DayCell: React.FC<DayCellProps> = ({
                   "is-continued": event.start < iso,
                 })}
                 style={{ "--otc-event-color": event.color } as React.CSSProperties}
-                aria-label={t("chip.label", { title: event.title, date: date.format(t("tooltip.dateFormat")) })}
+                aria-label={t("chip.label", { title: event.title, date: formatUi(date, t("tooltip.dateFormat")) })}
                 // Opening an entry is not clicking the day: nothing here may
                 // reach the cell, which would open or create its note
                 onClick={(click) => {

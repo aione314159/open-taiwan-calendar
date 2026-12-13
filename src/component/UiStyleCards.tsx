@@ -3,7 +3,7 @@ import classNames from "classnames";
 import { t } from "../i18n";
 import type { TranslationKey } from "../i18n";
 import { useSetting, UiStyle } from "../state/settings";
-import { moment } from "../util/moment";
+import { uiWeekdaysMin } from "../util/uiMoment";
 import { normalizeUiStyle, uiStyleClasses } from "../util/uiStyle";
 
 /** One choice: the stored value, its name and its one-line description. */
@@ -26,7 +26,9 @@ const SAMPLE_EVENT = 11;
  * drift from what choosing the style actually produces.
  */
 const StyleSample: React.FC<{ style: UiStyle }> = ({ style }) => {
-  const weekdays = moment.weekdaysMin(true);
+  // Monday first, in the plugin's language
+  const names = uiWeekdaysMin();
+  const weekdays = [...names.slice(1), names[0]];
   return (
     <div className={classNames("otc-style-preview", uiStyleClasses(style))} aria-hidden="true">
       <div className="otc-aura" />

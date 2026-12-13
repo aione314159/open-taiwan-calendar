@@ -5,6 +5,7 @@ import type { Moment } from "../util/moment";
 import { holidayStats } from "../holiday/holidayStats";
 import type { RocHolidayEntry } from "../holiday/types";
 import { t } from "../i18n";
+import { formatUi } from "../util/uiMoment";
 import { patchSettings, useSetting } from "../state/settings";
 import Collapse from "./Collapse";
 import SectionHeader from "./SectionHeader";
@@ -33,11 +34,12 @@ const HolidayStats: React.FC<{
     );
   }, [startIso, unit, overrides]);
 
-  const period = anchor.format(
+  const period = formatUi(
+    anchor,
     t(mode === "month" ? "holidayStats.periodMonth" : "holidayStats.periodYear")
   );
   const dateFormat = t("holidayStats.runDateFormat");
-  const day = (iso: string) => moment(iso, "YYYY-MM-DD").format(dateFormat);
+  const day = (iso: string) => formatUi(moment(iso, "YYYY-MM-DD"), dateFormat);
 
   const toggle = () => {
     patchSettings({ appearance: { holidayStatsCollapsed: !collapsed } });

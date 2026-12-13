@@ -15,6 +15,8 @@ import { useNotes } from "../state/notes";
 import { useSelectedDate } from "../state/selection";
 import { patchSettings, useSetting } from "../state/settings";
 import { moment } from "../util/moment";
+import { formatUi } from "../util/uiMoment";
+import { useLocale } from "../i18n/useLocale";
 import Collapse from "./Collapse";
 import { SectionTag } from "./Upcoming";
 import TruncatedText from "./TruncatedText";
@@ -38,6 +40,7 @@ export interface DayPanelActions {
  * entries, and the first open to-dos of its note.
  */
 const DayPanel: React.FC<DayPanelActions> = (actions) => {
+  useLocale();
   const bodyId = `otc-day-panel-${useId().replace(/:/g, "")}`;
   const show = useSetting((state) => state.appearance.dayPanel);
   const collapsed = useSetting((state) => state.appearance.dayPanelCollapsed);
@@ -96,7 +99,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
   return (
     <div className={classNames("otc-day-panel", { "is-collapsed": collapsed })}>
       <SectionHeader
-        title={`${t("dayPanel.title", { date: date.format(t("dayPanel.dateFormat")), lunar })}${festival ? ` · ${festival}` : ""}`}
+        title={`${t("dayPanel.title", { date: formatUi(date, t("dayPanel.dateFormat")), lunar })}${festival ? ` · ${festival}` : ""}`}
         expanded={!collapsed}
         onToggle={toggle}
         controls={bodyId}
