@@ -9,6 +9,7 @@ import type { CalendarEvent } from "../event/types";
 import { getRocFestivalLabel } from "../holiday/rocHoliday";
 import { t } from "../i18n";
 import { buildLunarFields } from "../note/format";
+import { shortDate } from "../event/dateMath";
 import { sectionsByLine, useEventSections } from "../note/sections";
 import { useTaskStats } from "../note/taskStats";
 import { useNotes } from "../state/notes";
@@ -31,6 +32,10 @@ export interface DayPanelActions {
   /** A row was clicked: show the entry's info card beside it. */
   onOpenEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
   onOpenLine: (file: TFile, line: number) => void;
+  /** Add an entry from a typed sentence on this day; true when it was written. */
+  onQuickAdd: (sentence: string, day: string) => Promise<boolean>;
+  /** Open the full dialog with the typed sentence and the day filled in. */
+  onQuickAddMore: (sentence: string, day: string) => void;
   onCreateNote: (day: string) => void;
   onOpenNote: (day: string) => void;
   readFile: (file: TFile) => Promise<string>;
@@ -53,6 +58,8 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
   const notes = useNotes((state) => state);
   const counts = useTaskStats((state) => state[day]);
   const sections = useEventSections((state) => state);
+  const [sentence, setSentence] = useState("");
+  const [busy, setBusy] = useState(false);
   const [tasks, setTasks] = useState<Array<{ line: number; text: string; section: string | null }>>([]);
 
   const date = moment(day, "YYYY-MM-DD");
@@ -93,6 +100,17 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
   const lunar = [`${chineseMonth}${chineseDay}`, solarTerm].filter(Boolean).join(" ");
   const festival = getRocFestivalLabel(date.toDate(), overrides);
   const dayEvents = eventsOnDate(events, day);
+  const submitSentence = async (): Promise<void> => {
+    if (busy || sentence.trim().length === 0) return;
+    setBusy(true);
+    try {
+      // The box is cleared only when something was written, so a refused
+      // sentence stays there to be corrected
+      if (await actions.onQuickAdd(sentence, day)) setSentence("");
+    } finally {
+      setBusy(false);
+    }
+  };
   const toggle = () => {
     patchSettings({ appearance: { dayPanelCollapsed: !collapsed } });
     actions.onSaveSettings();
@@ -129,6 +147,31 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
               </button>
             ))
           )}
+          <div className="otc-day-add">
+            <input
+              type="text"
+              className="otc-day-add-input"
+              value={sentence}
+              placeholder={t("dayPanel.addPlaceholder", { date: shortDate(day) })}
+              aria-label={t("dayPanel.addLabel", { date: shortDate(day) })}
+              onChange={(change) => setSentence(change.target.value)}
+              onKeyDown={(key) => {
+                // An Enter that picks a candidate in an input method is not a submit
+                if (key.key !== "Enter" || key.nativeEvent.isComposing) return;
+                key.preventDefault();
+                void submitSentence();
+              }}
+            />
+            <button
+              type="button"
+              className="otc-day-add-more"
+              aria-label={t("dayPanel.addMore")}
+              title={t("dayPanel.addMore")}
+              onClick={() => actions.onQuickAddMore(sentence, day)}
+            >
+              ⋯
+            </button>
+          </div>
           {file && selectOnClick && (
             <button
               type="button"

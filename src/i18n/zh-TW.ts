@@ -616,4 +616,8 @@ export const zhTW: Partial<Record<TranslationKey, string>> = {
   "notice.eventMoveFailed": "無法把「{title}」移到 {date}，沒有任何變更。",
   "quickAdd.moveAction": "移動",
   "popover.move": "移到…",
+  "dayPanel.addPlaceholder": "新增到 {date}…",
+  "dayPanel.addLabel": "新增項目到 {date}",
+  "dayPanel.addMore": "更多選項",
+  "notice.titleOnDate": "{title}（{date}）",
 };

@@ -670,6 +670,10 @@ export const en = {
   "notice.eventMoveFailed": "Could not move {title} to {date}; nothing was changed.",
   "quickAdd.moveAction": "Move",
   "popover.move": "Move to…",
+  "dayPanel.addPlaceholder": "Add to {date}…",
+  "dayPanel.addLabel": "Add an entry to {date}",
+  "dayPanel.addMore": "More options",
+  "notice.titleOnDate": "{title} on {date}",
 } as const;
 
 export type TranslationKey = keyof typeof en;

@@ -4518,3 +4518,27 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 .otc-chip[draggable="true"]:active {
   cursor: grabbing;
 }
+
+/* ---------- quick-add row under the day panel's entries */
+.otc-day-add {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 8px;
+}
+
+.otc-day-add-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: var(--font-ui-small);
+  border-radius: var(--otc-radius-control);
+}
+
+.otc-day-add-more {
+  flex: 0 0 auto;
+  height: auto;
+  padding: 2px 8px;
+  border-radius: var(--otc-radius-control);
+  font-size: var(--font-ui-small);
+  line-height: 1.4;
+}

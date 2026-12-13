@@ -6,7 +6,13 @@ import { EventListModal } from "../view/EventListModal";
 import { MoveEventModal } from "../view/MoveEventModal";
 import { QuickAddEventModal } from "../view/QuickAddEventModal";
 import type { QuickAddPreset } from "../view/QuickAddEventModal";
+import { diffDays, shortDate } from "./dateMath";
+import { placeSentence } from "./sentencePlacement";
+import { MAX_EVENT_DAYS } from "./noteStore";
 import { shiftedTo } from "./moveEvent";
+import { sanitizeEvent } from "./sanitize";
+import { settingsStore } from "../state/settings";
+import { moment } from "../util/moment";
 import {
   deleteEvent,
   findEvent,
@@ -69,11 +75,66 @@ const savedNotice = (title: string, result: WriteResult): void => {
 /** Persist a new entry into the notes of its range, creating them as needed. */
 export const commitNewEvent = async (
   app: App,
-  event: CalendarEvent
+  event: CalendarEvent,
+  /** What the saved notice calls the entry, when more than its title helps. */
+  label?: string
 ): Promise<void> => {
   const result = await upsertEvent(app, event);
   settle(app);
-  savedNotice(event.title, result);
+  savedNotice(label ?? event.title, result);
+};
+
+/**
+ * Add an entry from one typed sentence, for the day panel's quick-add row.
+ *
+ * The sentence goes through the same parser as the dialog. Its date wins when
+ * it names one; otherwise the entry lands on `day`, the selected day (relative
+ * words like "tomorrow" still count from the real today). A time, a lead time
+ * or a reminder verb makes it a reminder; anything else is a plain event. A
+ * date other than `day` is named in the saved notice so a surprise is visible.
+ *
+ * Returns whether something was written, so the caller knows to clear its box.
+ */
+export const addEventFromSentence = async (
+  app: App,
+  sentence: string,
+  day: string
+): Promise<boolean> => {
+  const text = sentence.trim();
+  if (text.length === 0) return false;
+  const { parsed, start, end } = placeSentence(text, moment().format("YYYY-MM-DD"), day);
+  if (diffDays(start, end) + 1 > MAX_EVENT_DAYS) {
+    new Notice(t("protocol.tooLong", { max: MAX_EVENT_DAYS }));
+    return false;
+  }
+  const { reminder, eventDefaults } = settingsStore.read();
+  const remind = parsed.isReminder;
+  // The frontmatter shape on purpose: sanitizeEvent is the one gate every
+  // entry passes, whichever way it arrives
+  const event = sanitizeEvent({
+    id: crypto.randomUUID(),
+    title: parsed.title,
+    start,
+    end,
+    color: remind ? eventDefaults.reminderColor : eventDefaults.eventColor,
+    ...(remind
+      ? {
+          remindDaysBefore: parsed.offsets ?? reminder.defaultOffsets,
+          remindTime: parsed.time ?? reminder.defaultTime,
+        }
+      : {}),
+    createdAt: new Date().toISOString(),
+  });
+  if (!event) {
+    new Notice(t("quickAdd.errorEmptyTitle"));
+    return false;
+  }
+  await commitNewEvent(
+    app,
+    event,
+    start === day ? undefined : t("notice.titleOnDate", { title: event.title, date: shortDate(start) })
+  );
+  return true;
 };
 
 /**
