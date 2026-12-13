@@ -15,6 +15,7 @@ import type { Moment } from "src/util/moment";
 import "moment/locale/zh-tw";
 import type { PaneType } from "obsidian";
 import { expandEvents } from "../event/recurrence";
+import { UNCATEGORIZED, toggleHidden } from "../event/categories";
 import { useDisplayEvents } from "../event/displayEvents";
 import { sortForDay } from "../event/store";
 import { indexByDate, indexByRange, NO_ITEMS } from "../event/dayIndex";
@@ -33,7 +34,7 @@ import { noteExists } from "../note/noteOps";
 import { granularityDisabledHint } from "../note/periodicNotes";
 import { useNotes } from "../state/notes";
 import type { NoteIndex } from "../state/notes";
-import { DotSize, LayoutMode, toolbarPlacement, useSetting } from "../state/settings";
+import { DotSize, LayoutMode, patchSettings, toolbarPlacement, useSetting } from "../state/settings";
 import type { ToolbarSetting } from "../state/settings";
 import { pageTurn } from "../util/pageTurn";
 import { resolveGridShortcut } from "./gridShortcuts";
@@ -222,6 +223,8 @@ const Calendar: React.FC<CalendarProps> = ({
   const events = useDisplayEvents();
   const inlineReminders = useInlineReminders((state) => state);
   const ignoredDuplicates = useSetting((state) => state.ignoredDuplicates);
+  const categories = useSetting((state) => state.categories);
+  const hiddenCategories = useSetting((state) => state.hiddenCategories);
   const taskProgress = useSetting((state) => state.appearance.taskProgress);
   const toolbar = useSetting((state) => state.appearance.toolbar);
   const weekColumnSetting = useSetting((state) => state.appearance.weekColumn);
@@ -1034,6 +1037,40 @@ const Calendar: React.FC<CalendarProps> = ({
   const barButtons = BUTTON_ORDER.filter((button) => placementOf(button) === "bar");
   const menuButtons = BUTTON_ORDER.filter((button) => placementOf(button) === "menu");
 
+  /**
+   * The category filter: a checked item per category (and one for entries with
+   * none), plus "Show all". It only changes what is drawn; the setting is
+   * saved so the choice survives a restart.
+   */
+  const openFilterMenu = (target: HTMLElement): void => {
+    const menu = new Menu();
+    const change = (next: string[]): void => {
+      patchSettings({ hiddenCategories: next });
+      onSaveSettings();
+    };
+    [
+      ...categories.map((c) => ({ key: c.id, label: c.name })),
+      { key: UNCATEGORIZED, label: t("calendar.filterUncategorized") },
+    ].forEach(({ key, label }) => {
+      menu.addItem((item) =>
+        item
+          .setTitle(label)
+          .setChecked(!hiddenCategories.includes(key))
+          .onClick(() => change(toggleHidden(hiddenCategories, key)))
+      );
+    });
+    menu.addSeparator();
+    menu.addItem((item) =>
+      item
+        .setTitle(t("calendar.filterShowAll"))
+        .setIcon("eye")
+        .setDisabled(hiddenCategories.length === 0)
+        .onClick(() => change([]))
+    );
+    const box = target.getBoundingClientRect();
+    menu.showAtPosition({ x: box.right, y: box.bottom }, target.ownerDocument);
+  };
+
   /** Obsidian's own menu: arrow keys, Enter and Escape come with it. */
   const openMoreMenu = (target: HTMLElement): void => {
     const menu = new Menu();
@@ -1106,8 +1143,25 @@ const Calendar: React.FC<CalendarProps> = ({
           </div>
         </div>
         <div className="otc-toolbar-right">
-          {(barButtons.length > 0 || menuButtons.length > 0) && (
+          {(barButtons.length > 0 || menuButtons.length > 0 || categories.length > 0) && (
             <div className="otc-toolbar-actions">
+              {categories.length > 0 && (
+                <button
+                  type="button"
+                  className={classNames("otc-settings-button", "otc-filter-button", {
+                    "is-active": hiddenCategories.length > 0,
+                  })}
+                  aria-label={t("calendar.filterCategories")}
+                  aria-haspopup="menu"
+                  aria-pressed={hiddenCategories.length > 0}
+                  ref={(el) => {
+                    if (!el) return;
+                    setIcon(el, "filter");
+                    setTooltip(el, t("calendar.filterCategories"));
+                  }}
+                  onClick={(event) => openFilterMenu(event.currentTarget)}
+                />
+              )}
               {barButtons.map((button) => {
                 const spec = buttonSpecs[button];
                 return (

@@ -2,7 +2,7 @@
 // strict DAG (api -> store -> slice, view -> api), guarded by import/no-cycle in
 // .eslintrc.json. The list below is deliberately alphabetical.
 import { Events, Notice, Plugin, TAbstractFile, TFile, TFolder, setTooltip } from "obsidian";
-import { normalizeCategories } from "./event/categories";
+import { normalizeCategories, normalizeHidden } from "./event/categories";
 import { openEventList, openQuickAddEvent } from "./event/commands";
 import { isDailyNote, refreshEvents } from "./event/noteStore";
 import { handleProtocol, PROTOCOL_ACTION } from "./event/protocol";
@@ -463,6 +463,9 @@ export default class OpenTaiwanCalendarPlugin extends Plugin {
     // rather than merge, so the cleaned list is what ends up stored)
     if (options.categories !== undefined) {
       options.categories = normalizeCategories(options.categories);
+    }
+    if (options.hiddenCategories !== undefined) {
+      options.hiddenCategories = normalizeHidden(options.hiddenCategories);
     }
     const { holidayOverrides, ...rest } = options;
     const { value, dropped } = sanitizeOverrides(holidayOverrides);

@@ -660,4 +660,7 @@ export const zhTW: Partial<Record<TranslationKey, string>> = {
   "settings.categoryNewName": "分類 {n}",
   "settings.categoryDeleteTitle": "刪除分類",
   "settings.categoryDeleteText": "有 {count} 個項目使用「{name}」。它們會保留目前的顏色並變成未分類，對應的每日筆記會被更新。",
+  "calendar.filterCategories": "依分類篩選",
+  "calendar.filterUncategorized": "未分類",
+  "calendar.filterShowAll": "全部顯示",
 };
