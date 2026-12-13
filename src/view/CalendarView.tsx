@@ -90,6 +90,9 @@ export class CalendarView extends ItemView {
     // container for them to inherit the surface tokens
     this.unbindUiStyle?.();
     this.unbindUiStyle = bindUiStyle(mountEl);
+    // Decorative colour behind the cards of the glass styles; hidden (and
+    // empty) in classic. First child, so it sits under everything else.
+    mountEl.createDiv({ cls: "otc-aura", attr: { "aria-hidden": "true" } });
 
     // Fit-to-container scaling is always applied and is not a setting: in a
     // narrow sidebar, not shrinking clips the content off on the right; in a

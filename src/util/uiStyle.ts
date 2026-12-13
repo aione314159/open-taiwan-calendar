@@ -11,6 +11,7 @@ const BASE_CLASS = "otc-ui";
 
 const STYLE_CLASS: Record<UiStyle, string> = {
   [UiStyle.Classic]: "otc-style-classic",
+  [UiStyle.Translucent]: "otc-style-translucent",
 };
 
 /** Every class this module can put on an element, so a refresh can clear them first. */

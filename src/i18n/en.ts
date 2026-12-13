@@ -137,6 +137,11 @@ export const en = {
     "Normal is roomier and easier to read; Compact shrinks the date cells and the gaps so the same width fits more",
   "settings.layoutNormal": "Normal",
   "settings.layoutCompact": "Compact",
+  "settings.uiStyleName": "Interface style",
+  "settings.uiStyleDesc":
+    "How the calendar, its panels and its dialogs are drawn. Classic is the flat default; Translucent makes them rounded frosted cards.",
+  "settings.uiStyleClassic": "Classic",
+  "settings.uiStyleTranslucent": "Translucent",
   "settings.dotSizeName": "Dot size",
   "settings.dotSizeDesc":
     "How big the dots along the bottom of a date are — the one marking a day that has a note, and one per event.",
