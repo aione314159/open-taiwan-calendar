@@ -14,7 +14,7 @@ import HolidayOverrideInput from "../component/HolidayOverrideInput";
 // Type-only import: it produces no require at runtime, so it is not a module
 // dependency (and import-x/no-cycle lets it through for the same reason)
 import type OpenTaiwanCalendarPlugin from "src/main";
-import { DotSize, LayoutMode, TOOLBAR_BUTTONS } from "src/state/settings";
+import { DotSize, LayoutMode, TOOLBAR_BUTTONS, UiStyle } from "src/state/settings";
 import type { ToolbarSetting } from "src/state/settings";
 import type { RocHolidayEntry } from "src/holiday/types";
 import { readPath } from "src/util/object";
@@ -237,6 +237,11 @@ export default class MainSettingTable extends PluginSettingTab {
           appearance: { pastTimeTransparent: value as boolean },
         }));
         break;
+      case "appearance.uiStyle":
+        this.plugin.writeOptions(() => ({
+          appearance: { uiStyle: value as UiStyle },
+        }));
+        break;
       case "appearance.dotSize":
         this.plugin.writeOptions(() => ({
           appearance: { dotSize: value as DotSize },
@@ -452,6 +457,18 @@ export default class MainSettingTable extends PluginSettingTab {
             options: {
               [LayoutMode.Normal]: t("settings.layoutNormal"),
               [LayoutMode.Small]: t("settings.layoutCompact"),
+            },
+          },
+        },
+        {
+          name: t("settings.uiStyleName"),
+          desc: t("settings.uiStyleDesc"),
+          control: {
+            type: "dropdown",
+            key: "appearance.uiStyle",
+            options: {
+              [UiStyle.Classic]: t("settings.uiStyleClassic"),
+              [UiStyle.Translucent]: t("settings.uiStyleTranslucent"),
             },
           },
         },

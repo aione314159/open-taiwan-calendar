@@ -46,6 +46,7 @@ export enum DotSize {
  */
 export enum UiStyle {
   Classic = "classic",
+  Translucent = "translucent",
 }
 
 export interface AppearanceSetting {

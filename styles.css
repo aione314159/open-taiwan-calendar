@@ -70,6 +70,96 @@ body {
   --otc-blur-float: none; /* backdrop-filter of the popover */
   --otc-blur-window: blur(14px); /* backdrop-filter of the floating panel */
   --otc-highlight: none; /* inset edge highlight, used by the glass styles */
+  --otc-card-margin: 0; /* outer gap of the day panel / upcoming list / list panel */
+  --otc-card-margin-open: 4px 0 0; /* the list panel while open, which hangs 4px below the grid */
+  --otc-card-tail: 0; /* extra gap under the last card */
+  --otc-card-divider: var(--otc-border); /* the line above each of those sections */
+  --otc-panel-inset: 0; /* gap between the sidebar edge and the grid card */
+}
+
+/* ============================================================
+   Style: translucent
+   Overrides tokens only; the components keep their own rules. The calendar,
+   the day panel, the upcoming list and the list panel become rounded frosted
+   cards. What they frost is the leaf colour plus .otc-aura, a soft wash of the
+   theme's accent colour laid behind the cards (the glass needs something to
+   show through).
+   Contrast: the card fill is the theme's primary background at 80% over the
+   worst case behind it -- the leaf colour with the aura at its peak alpha --
+   see the measured values in the commit that added this style.
+   Cards, popover and window fall back to opaque fills where backdrop-filter
+   is unsupported (the @supports block below).
+   ============================================================ */
+.otc-style-translucent {
+  --otc-surface-panel: color-mix(in srgb, var(--background-primary) 80%, transparent);
+  --otc-surface-card: color-mix(in srgb, var(--background-primary) 80%, transparent);
+  --otc-surface-float: color-mix(in srgb, var(--background-primary) 90%, transparent);
+  --otc-surface-window: color-mix(in srgb, var(--background-primary) 78%, transparent);
+  --otc-surface-head: color-mix(in srgb, var(--background-primary) 92%, transparent);
+  --otc-surface-head-dock: color-mix(in srgb, var(--background-primary) 92%, transparent);
+  --otc-radius-card: 14px;
+  --otc-radius-l: 16px;
+  --otc-shadow-card: 0 0 0 1px var(--otc-border), 0 4px 16px color-mix(in srgb, black 8%, transparent);
+  --otc-blur-panel: blur(20px) saturate(160%);
+  --otc-blur-float: blur(28px) saturate(180%);
+  --otc-blur-window: blur(28px) saturate(180%);
+  --otc-card-margin: 8px 8px 0;
+  --otc-card-margin-open: 8px 8px 0;
+  --otc-card-tail: 8px;
+  --otc-card-divider: transparent; /* a card has its own outline, no divider on top */
+  /* The corrected red is calibrated against the plain primary background; a
+     frosted card over the leaf colour and the aura is darker than that, so the
+     red steps one notch deeper (light) or lighter (dark) here */
+  --otc-text-red: color-mix(in srgb, var(--color-red) 85%, black);
+  --otc-panel-inset: 8px;
+}
+
+.theme-dark .otc-style-translucent {
+  --otc-text-red: color-mix(in srgb, var(--color-red) 90%, white);
+  --otc-shadow-card: 0 0 0 1px var(--otc-border), 0 4px 16px color-mix(in srgb, black 30%, transparent);
+}
+
+/* The floating panel is already one glass window; the grid inside it must not
+   be a second card on top of it */
+.otc-floating-panel .otc-calendar.otc-style-translucent {
+  --otc-surface-panel: transparent;
+  --otc-radius-card: 0;
+  --otc-shadow-card: none;
+  --otc-blur-panel: none;
+  --otc-panel-inset: 0;
+}
+
+/* The wash behind the sidebar cards. Decorative: aria-hidden, no pointer
+   events, empty and hidden unless a glass style is on. */
+.otc-aura {
+  display: none;
+}
+
+.view-content.otc-style-translucent {
+  position: relative;
+  isolation: isolate;
+}
+
+.otc-style-translucent > .otc-aura {
+  display: block;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 15% 8%, color-mix(in srgb, var(--interactive-accent) 28%, transparent), transparent 55%),
+    radial-gradient(circle at 90% 45%, color-mix(in srgb, var(--color-orange) 16%, transparent), transparent 50%);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .otc-style-translucent {
+    --otc-surface-panel: var(--background-primary);
+    --otc-surface-card: var(--background-primary);
+    --otc-surface-float: var(--background-primary);
+    --otc-surface-window: var(--background-primary);
+    --otc-surface-head: var(--background-primary);
+    --otc-surface-head-dock: var(--background-primary);
+  }
 }
 
 /* 12% of orange over a light ground reads as a wash; over a dark one it is
@@ -173,6 +263,8 @@ body {
    Left on max-content the grid has no upper bound to settle on, which throws
    the computed scale factor completely off. */
 .otc-view-scale {
+  box-sizing: border-box;
+  padding: var(--otc-panel-inset);
   width: 400px;
   height: max-content;
   flex-shrink: 0;
@@ -903,6 +995,11 @@ body {
   padding: 8px;
   color: var(--text-normal);
   user-select: none;
+  background: var(--otc-surface-panel);
+  border-radius: var(--otc-radius-card);
+  box-shadow: var(--otc-shadow-card);
+  backdrop-filter: var(--otc-blur-panel);
+  -webkit-backdrop-filter: var(--otc-blur-panel);
 }
 
 .otc-compact {
@@ -2664,18 +2761,27 @@ body {
 .otc-day-panel,
 .otc-upcoming {
   --otc-panel-gutter: 8px;
-  margin: 0;
+  margin: var(--otc-card-margin);
   padding: 6px 0 4px;
-  border-top: 1px solid var(--otc-border);
+  border-top: 1px solid var(--otc-card-divider);
+  border-radius: var(--otc-radius-card);
+  background: var(--otc-surface-card);
+  box-shadow: var(--otc-shadow-card);
+  backdrop-filter: var(--otc-blur-panel);
+  -webkit-backdrop-filter: var(--otc-blur-panel);
   font-size: var(--font-ui-smaller);
 }
 
+.otc-upcoming {
+  margin-bottom: var(--otc-card-tail);
+}
+
 .otc-event-list-panel.is-open {
-  margin: 4px 0 0;
+  margin: var(--otc-card-margin-open);
   padding: 0;
   border: none;
-  border-top: 1px solid var(--otc-border);
-  border-radius: 0;
+  border-top: 1px solid var(--otc-card-divider);
+  border-radius: var(--otc-radius-card);
   max-height: 45vh;
 }
 
