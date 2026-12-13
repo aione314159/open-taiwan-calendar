@@ -96,7 +96,7 @@ export interface AppearanceSetting {
    * means scanning the vault's open tasks.
    */
   inlineReminders: boolean;
-  /** Which toolbar buttons are drawn; all on by default. */
+  /** Where each toolbar action lives: on the bar, in the "more" menu, or nowhere. */
   toolbar: ToolbarSetting;
   /**
    * The week-number column of the month view: always, never, or only while
@@ -143,13 +143,16 @@ export interface AppearanceSetting {
   holidayStatsCollapsed: boolean;
 }
 
+/** Where one toolbar action is offered. */
+export type ToolbarPlacement = "bar" | "menu" | "hidden";
+
 export interface ToolbarSetting {
-  settings: boolean;
-  addEvent: boolean;
-  eventList: boolean;
-  jump: boolean;
-  legend: boolean;
-  theme: boolean;
+  settings: ToolbarPlacement;
+  addEvent: ToolbarPlacement;
+  eventList: ToolbarPlacement;
+  jump: ToolbarPlacement;
+  legend: ToolbarPlacement;
+  theme: ToolbarPlacement;
 }
 
 export const TOOLBAR_BUTTONS: Array<keyof ToolbarSetting> = [
@@ -160,6 +163,33 @@ export const TOOLBAR_BUTTONS: Array<keyof ToolbarSetting> = [
   "legend",
   "theme",
 ];
+
+/** The "+" stays on the bar; everything else starts out in the "more" menu. */
+export const DEFAULT_TOOLBAR: ToolbarSetting = {
+  settings: "menu",
+  addEvent: "bar",
+  eventList: "menu",
+  jump: "menu",
+  legend: "menu",
+  theme: "menu",
+};
+
+/**
+ * One button's placement from whatever data.json holds.
+ *
+ * Older versions stored a boolean per button: `true` maps to the button's
+ * default placement and `false` to hidden, so someone who switched the
+ * light/dark button off does not find it back in the menu after upgrading.
+ * Anything else that is not a known placement falls back to the default.
+ */
+export const toolbarPlacement = (
+  value: unknown,
+  button: keyof ToolbarSetting
+): ToolbarPlacement => {
+  if (value === "bar" || value === "menu" || value === "hidden") return value;
+  if (value === false) return "hidden";
+  return DEFAULT_TOOLBAR[button];
+};
 
 export interface FloatingWindowSetting {
   visible: boolean;
@@ -306,14 +336,7 @@ export const defaultSetting: PluginSetting = {
     hoverPreview: true,
     readingViewEvents: true,
     inlineReminders: false,
-    toolbar: {
-      settings: true,
-      addEvent: true,
-      eventList: true,
-      jump: true,
-      legend: true,
-      theme: true,
-    },
+    toolbar: { ...DEFAULT_TOOLBAR },
     weekColumn: "auto",
     weekStart: "monday",
     gridRows: "fixed",

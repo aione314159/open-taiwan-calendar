@@ -26,10 +26,13 @@ import { refreshAllNotes, refreshNotesTouchedBy } from "./state/notes";
 import {
   DeepPartial,
   PluginSetting,
+  TOOLBAR_BUTTONS,
+  ToolbarSetting,
   defaultSetting,
   patchSettings,
   replaceHolidayOverrides,
   settingsStore,
+  toolbarPlacement,
 } from "./state/settings";
 import { debugLog, flushDebugLog, initDebugLog } from "./util/debugLog";
 import { moment } from "./util/moment";
@@ -419,6 +422,17 @@ export default class OpenTaiwanCalendarPlugin extends Plugin {
     // removed as a duplicate: Obsidian's property panel already shows every
     // entry at the top of the note.
     delete (options as Record<string, unknown>).dailyBlock;
+    // The toolbar switches used to be booleans; they became placements
+    // (bar / menu / hidden) when the toolbar moved to a single row
+    const savedToolbar: unknown = options.appearance?.toolbar;
+    if (options.appearance && typeof savedToolbar === "object" && savedToolbar !== null) {
+      const saved = savedToolbar as Record<string, unknown>;
+      const migrated: Partial<ToolbarSetting> = {};
+      TOOLBAR_BUTTONS.forEach((button) => {
+        migrated[button] = toolbarPlacement(saved[button], button);
+      });
+      options.appearance.toolbar = migrated;
+    }
     const { holidayOverrides, ...rest } = options;
     const { value, dropped } = sanitizeOverrides(holidayOverrides);
     patchSettings(rest);
