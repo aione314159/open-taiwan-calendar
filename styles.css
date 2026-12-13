@@ -69,7 +69,14 @@ body {
   --otc-blur-panel: none; /* backdrop-filter of the panel / card surfaces */
   --otc-blur-float: none; /* backdrop-filter of the popover */
   --otc-blur-window: blur(14px); /* backdrop-filter of the floating panel */
-  --otc-highlight: none; /* inset edge highlight, used by the glass styles */
+  --otc-highlight: inset 0 0 0 0 transparent; /* inset edge highlight, used by the glass styles */
+  --otc-group-bg: transparent; /* the toolbar groups: icon buttons and the month / year switch */
+  --otc-group-shadow: none;
+  --otc-group-padding: 0;
+  --otc-modes-border: 1px solid var(--divider-color);
+  --otc-blur-group: none;
+  --otc-radius-actions: 0; /* the icon button group has no frame in classic */
+  --otc-radius-mode: 0; /* the buttons inside the month / year switch */
   --otc-card-margin: 0; /* outer gap of the day panel / upcoming list / list panel */
   --otc-card-margin-open: 4px 0 0; /* the list panel while open, which hangs 4px below the grid */
   --otc-card-tail: 0; /* extra gap under the last card */
@@ -121,7 +128,8 @@ body {
 
 /* The floating panel is already one glass window; the grid inside it must not
    be a second card on top of it */
-.otc-floating-panel .otc-calendar.otc-style-translucent {
+.otc-floating-panel .otc-calendar.otc-style-translucent,
+.otc-floating-panel .otc-calendar.otc-style-liquid {
   --otc-surface-panel: transparent;
   --otc-radius-card: 0;
   --otc-shadow-card: none;
@@ -135,12 +143,14 @@ body {
   display: none;
 }
 
-.view-content.otc-style-translucent {
+.view-content.otc-style-translucent,
+.view-content.otc-style-liquid {
   position: relative;
   isolation: isolate;
 }
 
-.otc-style-translucent > .otc-aura {
+.otc-style-translucent > .otc-aura,
+.otc-style-liquid > .otc-aura {
   display: block;
   position: absolute;
   inset: 0;
@@ -151,14 +161,130 @@ body {
     radial-gradient(circle at 90% 45%, color-mix(in srgb, var(--color-orange) 16%, transparent), transparent 50%);
 }
 
+/* ============================================================
+   Style: liquid
+   Glass with depth: higher transparency, a lit top edge and a dark bottom
+   edge on every surface (--otc-highlight, inset), a soft lift shadow below,
+   capsule-shaped control groups, and glass capsules marking today and the
+   open note.
+   backdrop-filter is used on containers and the floating controls only
+   (the grid card, the cards below it, the toolbar groups, the popover, the
+   floating panel). The date cells never get one: 42 blurred cells would
+   cost a repaint per cell on every month change, and the cell text needs a
+   steady ground. Contrast is measured the same way as for translucent.
+   ============================================================ */
+.otc-style-liquid {
+  --otc-surface-panel: color-mix(in srgb, var(--background-primary) 72%, transparent);
+  --otc-surface-card: color-mix(in srgb, var(--background-primary) 72%, transparent);
+  --otc-surface-float: color-mix(in srgb, var(--background-primary) 78%, transparent);
+  --otc-surface-window: color-mix(in srgb, var(--background-primary) 68%, transparent);
+  --otc-surface-head: color-mix(in srgb, var(--background-primary) 88%, transparent);
+  --otc-surface-head-dock: color-mix(in srgb, var(--background-primary) 88%, transparent);
+  --otc-border: color-mix(in srgb, var(--background-modifier-border) 55%, transparent);
+  --otc-radius-card: 22px;
+  --otc-radius-l: 24px;
+  --otc-radius-m: 14px;
+  --otc-radius-control: 999px;
+  --otc-radius-cell: 14px;
+  --otc-radius-group: 999px;
+  --otc-radius-actions: 999px;
+  --otc-radius-mode: 999px;
+  --otc-highlight:
+    inset 0 1px 0 color-mix(in srgb, white 85%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, black 10%, transparent),
+    inset 0 0 14px color-mix(in srgb, white 28%, transparent);
+  --otc-shadow-card: var(--otc-highlight), 0 0 0 1px var(--otc-border), 0 10px 28px color-mix(in srgb, black 12%, transparent);
+  --otc-shadow-s: var(--otc-highlight), 0 8px 24px color-mix(in srgb, black 16%, transparent);
+  --otc-shadow-l: var(--otc-highlight), 0 14px 40px color-mix(in srgb, black 20%, transparent);
+  --otc-group-bg: color-mix(in srgb, var(--background-primary) 55%, transparent);
+  --otc-group-shadow: var(--otc-highlight), 0 4px 14px color-mix(in srgb, black 10%, transparent);
+  --otc-group-padding: 2px;
+  --otc-modes-border: 1px solid transparent;
+  --otc-blur-panel: blur(24px) saturate(180%);
+  --otc-blur-float: blur(32px) saturate(200%);
+  --otc-blur-window: blur(32px) saturate(200%);
+  --otc-blur-group: blur(16px) saturate(180%);
+  --otc-glass-hover: color-mix(in srgb, white 38%, transparent);
+  --otc-glass-mark: color-mix(in srgb, var(--interactive-accent) 8%, transparent);
+  --otc-glass-open: color-mix(in srgb, white 34%, transparent); /* the active month / year button */
+  --otc-glass-cell-open: color-mix(in srgb, white 34%, transparent); /* the open note's cell */
+  --otc-card-margin: 8px 8px 0;
+  --otc-card-margin-open: 8px 8px 0;
+  --otc-card-tail: 8px;
+  --otc-card-divider: transparent;
+  --otc-panel-inset: 8px;
+  --otc-text-red: color-mix(in srgb, var(--color-red) 85%, black); /* see the note under translucent */
+}
+
+.theme-dark .otc-style-liquid {
+  --otc-highlight:
+    inset 0 1px 0 color-mix(in srgb, white 22%, transparent),
+    inset 0 -1px 0 color-mix(in srgb, black 45%, transparent),
+    inset 0 0 14px color-mix(in srgb, white 6%, transparent);
+  --otc-shadow-card: var(--otc-highlight), 0 0 0 1px var(--otc-border), 0 10px 28px color-mix(in srgb, black 40%, transparent);
+  --otc-shadow-s: var(--otc-highlight), 0 8px 24px color-mix(in srgb, black 45%, transparent);
+  --otc-shadow-l: var(--otc-highlight), 0 14px 40px color-mix(in srgb, black 50%, transparent);
+  --otc-group-shadow: var(--otc-highlight), 0 4px 14px color-mix(in srgb, black 30%, transparent);
+  --otc-glass-hover: color-mix(in srgb, white 14%, transparent);
+  --otc-glass-mark: color-mix(in srgb, var(--interactive-accent) 6%, transparent);
+  --otc-glass-open: color-mix(in srgb, white 16%, transparent);
+  --otc-glass-cell-open: transparent; /* a lighter fill under red text would drop it below 4.5:1; the ring and highlight carry the mark */
+  --otc-text-red: color-mix(in srgb, var(--color-red) 90%, white);
+}
+
+/* Capsule controls: the shapes come from the radius tokens; what is left here
+   is the pieces classic has no frame for */
+.otc-style-liquid .otc-mode-button {
+  border-left: none;
+}
+
+.otc-style-liquid .otc-mode-button.is-active {
+  background: var(--otc-glass-open);
+  box-shadow: var(--otc-highlight);
+}
+
+.otc-style-liquid .otc-today-button {
+  border-radius: 999px;
+}
+
+/* Hover brightens the glass a little; the cells and the controls only */
+.otc-style-liquid .otc-cell:hover:not(.is-disabled),
+.otc-style-liquid .otc-day.has-event:hover,
+.otc-style-liquid .otc-settings-button:hover,
+.otc-style-liquid .otc-nav-button:hover,
+.otc-style-liquid .otc-mode-button:hover:not(.is-active),
+.otc-style-liquid .otc-title-item:hover:not(.is-disabled) {
+  background: var(--otc-glass-hover);
+  box-shadow: var(--otc-highlight);
+}
+
+/* Today and the open note are marked by a glass capsule instead of a frame
+   and a top bar. The frame colours (holiday / make-up day) stay as they are. */
+.otc-style-liquid .otc-cell.is-today:not(.span-left):not(.span-right) {
+  border-radius: 999px;
+  background: var(--otc-glass-mark);
+  box-shadow: var(--otc-highlight);
+}
+
+.otc-style-liquid .otc-day.is-active-note {
+  border-radius: 999px;
+  background: var(--otc-glass-cell-open);
+  box-shadow: var(--otc-highlight), inset 0 0 0 1px color-mix(in srgb, var(--interactive-accent) 55%, transparent);
+}
+
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .otc-style-translucent {
+  .otc-style-translucent,
+  .otc-style-liquid {
     --otc-surface-panel: var(--background-primary);
     --otc-surface-card: var(--background-primary);
     --otc-surface-float: var(--background-primary);
     --otc-surface-window: var(--background-primary);
     --otc-surface-head: var(--background-primary);
     --otc-surface-head-dock: var(--background-primary);
+  }
+
+  .otc-style-liquid {
+    --otc-group-bg: var(--background-primary);
   }
 }
 
@@ -1056,8 +1182,13 @@ body {
 .otc-modes {
   flex-shrink: 0;
   display: inline-flex;
-  border: 1px solid var(--divider-color);
+  padding: var(--otc-group-padding);
+  border: var(--otc-modes-border);
   border-radius: var(--otc-radius-group);
+  background: var(--otc-group-bg);
+  box-shadow: var(--otc-group-shadow);
+  backdrop-filter: var(--otc-blur-group);
+  -webkit-backdrop-filter: var(--otc-blur-group);
   overflow: hidden;
 }
 
@@ -1069,7 +1200,7 @@ body {
   line-height: 18px;
   border: none;
   border-left: 1px solid var(--divider-color);
-  border-radius: 0;
+  border-radius: var(--otc-radius-mode);
   box-shadow: none;
   background: transparent;
   color: var(--text-normal);
@@ -1828,6 +1959,12 @@ body {
   display: flex;
   align-items: center;
   gap: 2px;
+  padding: var(--otc-group-padding);
+  border-radius: var(--otc-radius-actions);
+  background: var(--otc-group-bg);
+  box-shadow: var(--otc-group-shadow);
+  backdrop-filter: var(--otc-blur-group);
+  -webkit-backdrop-filter: var(--otc-blur-group);
 }
 
 /* ---------- reminders and events list

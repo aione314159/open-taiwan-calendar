@@ -469,6 +469,7 @@ export default class MainSettingTable extends PluginSettingTab {
             options: {
               [UiStyle.Classic]: t("settings.uiStyleClassic"),
               [UiStyle.Translucent]: t("settings.uiStyleTranslucent"),
+              [UiStyle.Liquid]: t("settings.uiStyleLiquid"),
             },
           },
         },
