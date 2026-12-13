@@ -13,7 +13,7 @@ import { isDarkMode } from "src/util/theme";
 import type { Moment } from "src/util/moment";
 import "moment/locale/zh-tw";
 import type { PaneType } from "obsidian";
-import { hasEventInMonth, useEvents } from "../event/store";
+import { useEvents } from "../event/store";
 import { indexByDate, indexByRange, NO_ITEMS } from "../event/dayIndex";
 import { useInlineReminders } from "../event/inlineReminders";
 import { useTaskStats } from "../note/taskStats";
@@ -49,6 +49,8 @@ import JumpToDate from "./JumpToDate";
 import Legend from "./Legend";
 import HolidayStats from "./HolidayStats";
 import WeekView from "./WeekView";
+import MiniMonthGrid from "./MiniMonthGrid";
+import { buildYearMonths } from "../util/yearMonths";
 import type { CalendarEvent } from "../event/types";
 import { holidayStats } from "../holiday/holidayStats";
 
@@ -613,6 +615,17 @@ const Calendar: React.FC<CalendarProps> = ({
     );
   }, [anchor]);
 
+  // The year view's twelve mini months, worked out in one pass: the year's
+  // entries are bucketed by day once, and each day is a lookup. Skipped
+  // outside the year view, where nothing reads it.
+  const anchorYear = anchor.year();
+  const yearMonths = useMemo(() => {
+    if (mode !== "year") return [];
+    const first = `${anchorYear}-01-01`;
+    const last = `${anchorYear}-12-31`;
+    return buildYearMonths(anchorYear, firstDow, holidayOverrides, indexByRange(events, first, last));
+  }, [mode, anchorYear, firstDow, holidayOverrides, events]);
+
   /**
    * Long weekends per month, shown under each month in the year view. One that
    * crosses into the next month counts in both, as it does in the month view.
@@ -688,49 +701,64 @@ const Calendar: React.FC<CalendarProps> = ({
     );
   };
 
+  /** A mini month's day was clicked: the month view, on that day, selected. */
+  const pickMiniDay = useCallback((iso: string): void => {
+    selectDate(iso);
+    setDisplayMonth(iso);
+    setViewMode("month");
+  }, []);
+
   const renderMonth = (date: Moment) => {
     const { disabled, ...handlers } = cellHandlers(date, NoteType.MONTHLY);
+    const monthKey_ = date.format("YYYY-MM");
+    const miniMonth = yearMonths[date.month()];
     return (
-      <div
-        key={date.format("YYYY-MM")}
-        className={classNames("otc-cell", "otc-month", {
-          "is-current": date.isSame(today, "month"),
-          "is-disabled": disabled,
-          "has-note": noteExists(
-            date,
-            NoteType.MONTHLY,
-            notes[NoteType.MONTHLY]
-          ),
-          // A dot rather than bars: a month cell has no room to draw a band,
-          // and the month view is for navigating, not for reading the detail
-          "has-event": hasEventInMonth(events, date.format("YYYY-MM")),
-        })}
-        {...handlers}
-        data-month={date.format("YYYY-MM")}
-        tabIndex={
-          date.format("YYYY-MM") ===
-          (monthsOfYear.some((m) => m.format("YYYY-MM") === rovingMonth)
-            ? rovingMonth
-            : monthsOfYear[0].format("YYYY-MM"))
-            ? 0
-            : -1
-        }
-        onKeyDown={(event) => {
-          if (!monthKey(event, date)) handlers.onKeyDown?.(event);
-        }}
-      >
-        {t("calendar.monthCell", {
-          month: date.format(t("calendar.monthCellFormat")),
-          // A solar month straddles two lunar months; the earlier one wins
-          lunar: formatMonth(date),
-        })}
-        {/* Left empty rather than left out for a month without one, so every
-            cell keeps the same height and the rows stay level */}
-        <span className="otc-month-long-weekends">
-          {monthLongWeekends[date.month()]
-            ? t("calendar.monthLongWeekends", { count: monthLongWeekends[date.month()] })
-            : "\u00a0"}
-        </span>
+      <div key={monthKey_} className={classNames("otc-mini-month", { "is-current": date.isSame(today, "month") })}>
+        {/* The heading keeps everything the old month cell did: opening or
+            creating the month's note, the context menu, the hover preview, the
+            tab stop and the arrow keys between months */}
+        <div
+          className={classNames("otc-cell", "otc-month", {
+            "is-current": date.isSame(today, "month"),
+            "is-disabled": disabled,
+            "has-note": noteExists(date, NoteType.MONTHLY, notes[NoteType.MONTHLY]),
+          })}
+          {...handlers}
+          data-month={monthKey_}
+          tabIndex={
+            monthKey_ ===
+            (monthsOfYear.some((m) => m.format("YYYY-MM") === rovingMonth)
+              ? rovingMonth
+              : monthsOfYear[0].format("YYYY-MM"))
+              ? 0
+              : -1
+          }
+          onKeyDown={(event) => {
+            if (!monthKey(event, date)) handlers.onKeyDown?.(event);
+          }}
+        >
+          <span className="otc-month-name">
+            {t("calendar.monthCell", {
+              month: date.format(t("calendar.monthCellFormat")),
+              // A solar month straddles two lunar months; the earlier one wins
+              lunar: formatMonth(date),
+            })}
+          </span>
+          {monthLongWeekends[date.month()] > 0 && (
+            <span className="otc-month-long-weekends">
+              {t("calendar.monthLongWeekends", { count: monthLongWeekends[date.month()] })}
+            </span>
+          )}
+        </div>
+        {miniMonth && (
+          <MiniMonthGrid
+            month={miniMonth}
+            todayIso={todayIso.startsWith(monthKey_) ? todayIso : ""}
+            selectedIso={selectedIso.startsWith(monthKey_) ? selectedIso : ""}
+            labelPrefix={labelPrefix}
+            onPickDay={pickMiniDay}
+          />
+        )}
       </div>
     );
   };
@@ -866,6 +894,8 @@ const Calendar: React.FC<CalendarProps> = ({
       case "month":
       case "year":
         keepFocus(focusedIso);
+        // From a month heading in the year view, the view opens on that month
+        if (mode === "year" && cell?.dataset.month) setAnchor(focused.clone());
         setMode(action);
         break;
       case "prev":
