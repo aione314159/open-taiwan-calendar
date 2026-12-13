@@ -12,6 +12,8 @@ import {
   startInlineReminders,
 } from "./event/inlineReminders";
 import { convertInline } from "./event/inlineConvert";
+import { normalizeExternalCalendars } from "./sync/external";
+import { startExternalCalendars } from "./sync/externalManager";
 import { startEventSections } from "./note/sections";
 import { startTaskStats } from "./note/taskStats";
 import { startActiveNoteTracking } from "./state/activeNote";
@@ -356,6 +358,7 @@ export default class OpenTaiwanCalendarPlugin extends Plugin {
       startInlineReminders(this);
       startTaskStats(this);
       startEventSections(this);
+      startExternalCalendars(this);
       startActiveNoteTracking(this);
       // A reminder due at 09:00 in a vault that was not open at 09:00 has to
       // appear on opening rather than be skipped for the day
@@ -478,6 +481,10 @@ export default class OpenTaiwanCalendarPlugin extends Plugin {
     }
     if (options.hiddenCategories !== undefined) {
       options.hiddenCategories = normalizeHidden(options.hiddenCategories);
+    }
+    // External calendars come from arbitrary JSON too; the list replaces rather than merges
+    if (options.externalCalendars !== undefined) {
+      options.externalCalendars = normalizeExternalCalendars(options.externalCalendars);
     }
     const { holidayOverrides, ...rest } = options;
     const { value, dropped } = sanitizeOverrides(holidayOverrides);

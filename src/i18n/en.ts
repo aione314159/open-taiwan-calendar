@@ -767,6 +767,33 @@ export const en = {
   "import.action": "Import {count}",
   "import.done": "Imported {count} entries ({created} daily notes created).",
   "import.donePartial": "Imported {count} entries, but {failed} days could not be written.",
+
+  // ---------------------------------------------------------------- external calendars
+  "a11y.externalEntries": "{count} external events",
+  "external.chipLabel": "{title} ({source}), {date}",
+  "external.itemLabel": "{title} ({source})",
+  "external.readOnly": "Read-only: from an external calendar",
+  "external.source": "Source: {name}",
+  "external.copy": "Copy as my entry",
+  "external.upcomingTitle": "External calendars",
+  "legend.external": "An event from an external calendar (read-only)",
+  "settings.externalCardTitle": "External calendars",
+  "settings.externalCardSubtitle": "Show events from a calendar file in the vault. They are read-only: nothing is written into your notes.",
+  "settings.externalEmpty": "No external calendars yet.",
+  "settings.externalRowName": "Calendar file",
+  "settings.externalNameLabel": "Calendar name",
+  "settings.externalHide": "Hide this calendar",
+  "settings.externalShow": "Show this calendar",
+  "settings.externalRemove": "Remove this calendar",
+  "settings.externalAddFile": "Add a calendar file",
+  "settings.externalAddFileDesc": "Choose an .ics file in the vault. The calendar reads it again whenever the file changes.",
+  "settings.externalStatusOff": "Off",
+  "settings.externalStatusLoading": "Loading…",
+  "settings.externalStatusOk": "{count} events",
+  "settings.externalStatusMissing": "File not found",
+  "settings.externalStatusUnreadable": "Cannot read this file",
+  "settings.externalStatusUnauthorized": "Not allowed to read",
+  "settings.externalStatusUnavailable": "Not available",
 } as const;
 
 export type TranslationKey = keyof typeof en;

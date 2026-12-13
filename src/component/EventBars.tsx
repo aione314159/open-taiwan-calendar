@@ -6,6 +6,7 @@ import type { InlineReminder } from "../event/inlineReminders";
 import { findDuplicates } from "../event/duplicates";
 import type { TaskCount } from "../note/taskStats";
 import type { CalendarEvent } from "../event/types";
+import type { ExternalEvent } from "../sync/external";
 import { t } from "../i18n";
 
 /**
@@ -88,15 +89,18 @@ const EventBars: React.FC<{
   inline?: InlineReminder[];
   /** The day's to-do counts, when progress is shown and the note has any. */
   tasks?: TaskCount;
-}> = ({ events, hasNote, inline = [], tasks }) => {
-  if (events.length === 0 && inline.length === 0 && !hasNote) return null;
+  /** Events of external calendars: hollow rings, after the entries' own dots. */
+  external?: readonly ExternalEvent[];
+}> = ({ events, hasNote, inline = [], tasks, external = [] }) => {
+  if (events.length === 0 && inline.length === 0 && external.length === 0 && !hasNote) return null;
 
   const shown = events.slice(0, MAX_DOTS);
+  const shownExternal = external.slice(0, Math.max(0, MAX_DOTS - shown.length));
 
   return (
     <div
       className={classNames("otc-event-marks", {
-        "is-truncated": events.length > shown.length,
+        "is-truncated": events.length + external.length > shown.length + shownExternal.length,
       })}
     >
       {/* The note dot leads, because it is about the day itself rather than
@@ -120,6 +124,13 @@ const EventBars: React.FC<{
             // reads from the shape even when both colours are the same
             "is-event": event.reminder === null,
           })}
+          style={{ "--otc-event-color": event.color } as React.CSSProperties}
+        />
+      ))}
+      {shownExternal.map((event) => (
+        <span
+          key={`${event.sourceId}|${event.uid}@${event.start}`}
+          className="otc-event-dot is-external"
           style={{ "--otc-event-color": event.color } as React.CSSProperties}
         />
       ))}

@@ -6,6 +6,7 @@ import type { Moment } from "src/util/moment";
 import { phaseOf } from "../event/phase";
 import type { CalendarEvent } from "../event/types";
 import type { InlineReminder } from "../event/inlineReminders";
+import type { ExternalEvent } from "../sync/external";
 import { formatDate, buildLunarFields } from "../note/format";
 import type { TaskCount } from "../note/taskStats";
 import { HOLIDAY_SHORT_NAME_KEYS } from "../holiday/shortNames";
@@ -14,6 +15,7 @@ import type { RocHolidayEntry } from "../holiday/types";
 import { t } from "../i18n";
 import { formatUi } from "../util/uiMoment";
 import CellLabel from "./CellLabel";
+import { chipPlan } from "./chipPlan";
 import EventBars, { entryTooltipLines } from "./EventBars";
 import {
   clearDropRange,
@@ -67,6 +69,8 @@ export interface DayCellActions {
   contextMenu: (event: React.MouseEvent, date: Moment, disabled: boolean) => void;
   /** A title chip was clicked: show that entry's info card beside it. */
   openEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
+  /** A chip of an external (read-only) event was clicked: show its card. */
+  openExternal: (event: ExternalEvent, anchor: HTMLElement) => void;
   /** An entry row was dropped on a day: move it there. */
   moveEvent: (id: string, iso: string) => void;
   /** The "N more" chip was clicked: select the day, which the day panel follows. */
@@ -98,6 +102,8 @@ export interface DayCellProps {
   /** Clicks only select, so a double-click is what opens the note. */
   doubleClickOpens: boolean;
   events: readonly CalendarEvent[];
+  /** Read-only events of external calendars on this day. */
+  external: readonly ExternalEvent[];
   inline: readonly InlineReminder[];
   tasks: TaskCount | undefined;
   ignoredDuplicates: string[];
@@ -112,13 +118,6 @@ export interface DayCellProps {
   locale: string;
 }
 
-/**
- * The entries a cell shows as chips: all of them when they fit, otherwise one
- * row fewer than fits, because the last row is taken by "N more".
- */
-const visibleChips = (events: readonly CalendarEvent[], rows: number): readonly CalendarEvent[] =>
-  events.length <= rows ? events : events.slice(0, Math.max(0, rows - 1));
-
 const sameEvent = (a: CalendarEvent, b: CalendarEvent): boolean =>
   a === b ||
   (a.id === b.id &&
@@ -131,6 +130,17 @@ const sameEvent = (a: CalendarEvent, b: CalendarEvent): boolean =>
     a.done === b.done &&
     JSON.stringify(a.repeat) === JSON.stringify(b.repeat) &&
     JSON.stringify(a.reminder) === JSON.stringify(b.reminder));
+
+const sameExternal = (a: ExternalEvent, b: ExternalEvent): boolean =>
+  a === b ||
+  (a.sourceId === b.sourceId &&
+    a.uid === b.uid &&
+    a.title === b.title &&
+    a.start === b.start &&
+    a.end === b.end &&
+    a.startTime === b.startTime &&
+    a.color === b.color &&
+    a.sourceName === b.sourceName);
 
 const sameInline = (a: InlineReminder, b: InlineReminder): boolean =>
   a === b ||
@@ -150,11 +160,12 @@ const sameList = <T,>(a: readonly T[], b: readonly T[], same: (x: T, y: T) => bo
  */
 const propsEqual = (prev: DayCellProps, next: DayCellProps): boolean => {
   for (const key of Object.keys(next) as Array<keyof DayCellProps>) {
-    if (key === "events" || key === "inline" || key === "tasks") continue;
+    if (key === "events" || key === "external" || key === "inline" || key === "tasks") continue;
     if (prev[key] !== next[key]) return false;
   }
   return (
     sameList(prev.events, next.events, sameEvent) &&
+    sameList(prev.external, next.external, sameExternal) &&
     sameList(prev.inline, next.inline, sameInline) &&
     prev.tasks?.open === next.tasks?.open &&
     prev.tasks?.done === next.tasks?.done
@@ -187,6 +198,7 @@ const DayCell: React.FC<DayCellProps> = ({
   lastDow,
   doubleClickOpens,
   events,
+  external,
   inline,
   tasks,
   ignoredDuplicates,
@@ -197,6 +209,7 @@ const DayCell: React.FC<DayCellProps> = ({
   chipRows,
 }) => {
   const date = moment(iso, "YYYY-MM-DD");
+  const plan = chipPlan(events.length, external.length, chipRows);
   const { dateStr, holidayName, isWork, isHoliday } = formatDate(date, overrides);
   // A built-in holiday shows its short name so it is not cut off; any other
   // label (a custom holiday, a solar term, a lunar day) goes through the
@@ -221,6 +234,7 @@ const DayCell: React.FC<DayCellProps> = ({
     isWork ? t("tooltip.workday") : "",
     hasNote ? t("a11y.hasNote") : "",
     events.length > 0 ? t("a11y.entries", { count: events.length }) : "",
+    external.length > 0 ? t("a11y.externalEntries", { count: external.length }) : "",
     disabled ? t("a11y.disabled") : "",
   ]
     .filter(Boolean)
@@ -243,6 +257,7 @@ const DayCell: React.FC<DayCellProps> = ({
         ? ""
         : dayTooltip(date, overrides, isHoliday && !isWork, isWork, [
             ...entryTooltipLines([...events], [...inline], ignoredDuplicates, tasks),
+            ...external.map((e) => `🔒 ${e.title} (${e.sourceName})`),
           ]);
     setTooltip(el, text, { placement: "top" });
   };
@@ -260,6 +275,7 @@ const DayCell: React.FC<DayCellProps> = ({
         "is-disabled": disabled,
         "has-note": hasNote,
         "has-event": events.length > 0,
+        "has-external": external.length > 0,
         "events-past": eventsPast,
         "span-left": spanLeft,
         "span-right": spanRight,
@@ -337,7 +353,7 @@ const DayCell: React.FC<DayCellProps> = ({
       {chips && (
         <div className="otc-chips">
           {chipRows > 0 &&
-            visibleChips(events, chipRows).map((event) => (
+            events.slice(0, plan.own).map((event) => (
               <button
                 key={`${event.id}@${event.start}`}
                 type="button"
@@ -363,7 +379,32 @@ const DayCell: React.FC<DayCellProps> = ({
                 <span className="otc-chip-title">{event.title}</span>
               </button>
             ))}
-          {chipRows > 0 && events.length > chipRows && (
+          {chipRows > 0 &&
+            external.slice(0, plan.external).map((event) => (
+              <button
+                key={`${event.sourceId}|${event.uid}@${event.start}`}
+                type="button"
+                tabIndex={-1}
+                className={classNames("otc-chip", "is-external", { "is-continued": event.start < iso })}
+                style={{ "--otc-event-color": event.color } as React.CSSProperties}
+                aria-label={t("external.chipLabel", {
+                  title: event.title,
+                  source: event.sourceName,
+                  date: formatUi(date, t("tooltip.dateFormat")),
+                })}
+                // Read-only: not draggable, and the click only opens its card
+                onClick={(click) => {
+                  click.stopPropagation();
+                  actions.current.openExternal(event, click.currentTarget);
+                }}
+                onDoubleClick={(click) => click.stopPropagation()}
+                onKeyDown={(key) => key.stopPropagation()}
+              >
+                <span className="otc-chip-mark" aria-hidden="true" />
+                <span className="otc-chip-title">{event.title}</span>
+              </button>
+            ))}
+          {chipRows > 0 && plan.hidden > 0 && (
             <button
               type="button"
               tabIndex={-1}
@@ -375,7 +416,7 @@ const DayCell: React.FC<DayCellProps> = ({
               onDoubleClick={(click) => click.stopPropagation()}
               onKeyDown={(key) => key.stopPropagation()}
             >
-              {t("chip.more", { count: events.length - Math.max(0, chipRows - 1) })}
+              {t("chip.more", { count: plan.hidden })}
             </button>
           )}
         </div>
@@ -385,6 +426,7 @@ const DayCell: React.FC<DayCellProps> = ({
           fits, the entries fall back to dots. */}
       <EventBars
         events={chips && chipRows > 0 ? [] : [...events]}
+        external={chips && chipRows > 0 ? [] : external}
         hasNote={hasNote}
         inline={[...inline]}
         tasks={tasks}

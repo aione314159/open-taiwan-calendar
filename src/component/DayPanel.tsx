@@ -8,6 +8,9 @@ import { useDisplayEvents } from "../event/displayEvents";
 import { eventsOnDate, sortForDay } from "../event/store";
 import { formatReminderSummary } from "../event/offsets";
 import type { CalendarEvent } from "../event/types";
+import { externalOnDay } from "../sync/external";
+import type { ExternalEvent } from "../sync/external";
+import { useExternalEvents } from "../sync/externalStore";
 import { getRocFestivalLabel } from "../holiday/rocHoliday";
 import { t } from "../i18n";
 import { buildLunarFields } from "../note/format";
@@ -35,6 +38,8 @@ const OPEN_TASK = /^\s*[-*+] \[ \] (.*)$/;
 export interface DayPanelActions {
   /** A row was clicked: show the entry's info card beside it. */
   onOpenEvent: (event: CalendarEvent, anchor: HTMLElement) => void;
+  /** A row of an external calendar was clicked: show its read-only card. */
+  onOpenExternal: (event: ExternalEvent, anchor: HTMLElement) => void;
   onOpenLine: (file: TFile, line: number) => void;
   /** Tick a to-do off in its note; false when the line no longer matches and nothing was written. */
   onCompleteTask: (file: TFile, line: number, text: string) => Promise<boolean>;
@@ -62,6 +67,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
   const selectOnClick = useSetting((state) => state.dayClickAction) === "select";
   const day = useSelectedDate();
   const events = useDisplayEvents();
+  const externalAll = useExternalEvents();
   const notes = useNotes((state) => state);
   const counts = useTaskStats((state) => state[day]);
   const sections = useEventSections((state) => state);
@@ -109,6 +115,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
   const lunar = [`${chineseMonth}${chineseDay}`, solarTerm].filter(Boolean).join(" ");
   const festival = getRocFestivalLabel(date.toDate(), overrides);
   const dayEvents = sortForDay(eventsOnDate(events, day), day);
+  const dayExternal = externalOnDay(externalAll, day);
   const submitSentence = async (): Promise<void> => {
     if (busy || sentence.trim().length === 0) return;
     setBusy(true);
@@ -135,7 +142,7 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
       />
       <Collapse open={!collapsed} id={bodyId}>
         <div className="otc-day-panel-body">
-          {dayEvents.length === 0 ? (
+          {dayEvents.length === 0 && dayExternal.length === 0 ? (
             <div className="otc-upcoming-empty">{t("dayPanel.noEvents")}</div>
           ) : (
             dayEvents.map((event) => (
@@ -162,6 +169,25 @@ const DayPanel: React.FC<DayPanelActions> = (actions) => {
               </button>
             ))
           )}
+          {dayExternal.map((event) => (
+            <button
+              key={`${event.sourceId}|${event.uid}@${event.start}`}
+              type="button"
+              className="otc-upcoming-row is-external"
+              onClick={(click) => actions.onOpenExternal(event, click.currentTarget)}
+            >
+              <span
+                className="otc-upcoming-dot is-external"
+                style={{ "--otc-event-color": event.color } as React.CSSProperties}
+              />
+              <TruncatedText className="otc-upcoming-title" text={event.title} />
+              <span className="otc-section-tag otc-source-tag" title={t("external.readOnly")}>
+                <span aria-hidden="true">🔒 </span>
+                {event.sourceName}
+              </span>
+              <span className="otc-upcoming-meta">{event.start === day ? formatEventTime(event) : ""}</span>
+            </button>
+          ))}
           <div className="otc-day-add">
             <input
               type="text"
