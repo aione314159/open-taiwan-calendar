@@ -3,6 +3,7 @@ import classNames from "classnames";
 import type { Moment } from "src/util/moment";
 import type { CalendarEvent } from "../event/types";
 import { NO_ITEMS } from "../event/dayIndex";
+import { formatRowTime } from "../event/eventTime";
 import type { RocHolidayEntry } from "../holiday/types";
 import { t } from "../i18n";
 import { formatUi } from "../util/uiMoment";
@@ -115,7 +116,9 @@ const WeekView: React.FC<WeekViewProps> = ({
                   style={{ "--otc-event-color": event.color } as React.CSSProperties}
                 />
                 <span className="otc-week-item-title">{event.title}</span>
-                {event.reminder && <span className="otc-week-item-time">{event.reminder.time}</span>}
+                {(event.startTime || event.reminder) && (
+                  <span className="otc-week-item-time">{formatRowTime(event)}</span>
+                )}
               </button>
             ))}
             {open > 0 && <span className="otc-week-tasks">{t("week.openTasks", { count: open })}</span>}

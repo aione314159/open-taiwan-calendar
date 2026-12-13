@@ -28,7 +28,11 @@ export interface ParsedInput {
   matchedDate: boolean;
   /** True when a length ("9 天", "for 3 days") set the end date. */
   matchedDuration: boolean;
-  /** `HH:mm`, when the sentence named a time of day ("下午三點", "3:30 pm"). */
+  /**
+   * `HH:mm`, when the sentence named a time of day ("下午三點", "3:30 pm").
+   * That is when the entry happens; callers use it as the entry's start time and
+   * as the reminder's default time, and the two can be changed apart afterwards.
+   */
   time?: string;
   /** Days before the start to remind on, when the sentence said ("提前3天"). */
   offsets?: number[];

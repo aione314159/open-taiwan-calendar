@@ -120,8 +120,52 @@ const readReminder = (raw: Record<string, unknown>): ReminderRule | null => {
   return offsets.length === 0 ? null : { offsets, time: remindTime };
 };
 
+const hasValue = (value: unknown): boolean =>
+  value !== undefined && value !== null && value !== "";
+
+/**
+ * The start and end time of day of an entry.
+ *
+ * Both are optional and independent of the reminder. A value that is not a
+ * real `HH:mm` is ignored rather than failing the entry — `25:99` left the
+ * entry all day, which is what it was before the field existed — and `ignored`
+ * says so, so it can be listed with the other repaired entries. On a
+ * single-day entry an end before the start is dropped for the same reason; on
+ * a multi-day one the end belongs to the last day, so no comparison applies.
+ */
+export const readTimes = (
+  raw: Record<string, unknown>,
+  start: string,
+  end: string
+): { startTime?: string; endTime?: string; ignored: boolean } => {
+  let ignored = false;
+  const take = (value: unknown): string | undefined => {
+    if (!hasValue(value)) return undefined;
+    if (typeof value === "string" && TIME_PATTERN.test(value)) return value;
+    ignored = true;
+    return undefined;
+  };
+  const startTime = take(raw.startTime);
+  let endTime = take(raw.endTime);
+  if (endTime !== undefined && startTime !== undefined && start === end && endTime < startTime) {
+    endTime = undefined;
+    ignored = true;
+  }
+  return {
+    ...(startTime !== undefined ? { startTime } : {}),
+    ...(endTime !== undefined ? { endTime } : {}),
+    ignored,
+  };
+};
+
 /** Why an entry was dropped, or repaired, on the way in. */
-export type EntryProblemReason = "notObject" | "title" | "start" | "colorDefaulted";
+export type EntryProblemReason =
+  | "notObject"
+  | "title"
+  | "start"
+  | "colorDefaulted"
+  /** A start or end time was not a valid `HH:mm` (or ended before it began) and was ignored. */
+  | "timeIgnored";
 
 /** The colours an entry with an unusable colour falls back to. */
 export interface FallbackColors {
@@ -148,8 +192,13 @@ export const inspectEvent = (
   raw: unknown,
   seenIds?: Set<string>,
   fallback: FallbackColors = BUILT_IN_COLORS
-): { event: CalendarEvent | null; reason: EntryProblemReason | null } => {
-  if (!isPlainObject(raw)) return { event: null, reason: "notObject" };
+): {
+  event: CalendarEvent | null;
+  reason: EntryProblemReason | null;
+  /** The entry is usable but a time field was ignored (see `readTimes`). */
+  timeIgnored: boolean;
+} => {
+  if (!isPlainObject(raw)) return { event: null, reason: "notObject", timeIgnored: false };
   const color = raw.color;
   const colorOk = typeof color === "string" && COLOR_PATTERN.test(color);
   const repaired = colorOk
@@ -158,12 +207,18 @@ export const inspectEvent = (
         ...raw,
         color: readReminder(raw) ? fallback.reminderColor : fallback.eventColor,
       };
-  const event = sanitizeEvent(repaired, seenIds);
-  if (event) return { event, reason: colorOk ? null : "colorDefaulted" };
-  if (typeof raw.title !== "string" || sanitizeTitle(raw.title).length === 0) {
-    return { event: null, reason: "title" };
+  const detailed = sanitizeEventDetailed(repaired, seenIds);
+  if (detailed) {
+    return {
+      event: detailed.event,
+      reason: colorOk ? null : "colorDefaulted",
+      timeIgnored: detailed.timeIgnored,
+    };
   }
-  return { event: null, reason: "start" };
+  if (typeof raw.title !== "string" || sanitizeTitle(raw.title).length === 0) {
+    return { event: null, reason: "title", timeIgnored: false };
+  }
+  return { event: null, reason: "start", timeIgnored: false };
 };
 
 /**
@@ -178,7 +233,13 @@ export const inspectEvent = (
 export const sanitizeEvent = (
   raw: unknown,
   seenIds?: Set<string>
-): CalendarEvent | null => {
+): CalendarEvent | null => sanitizeEventDetailed(raw, seenIds)?.event ?? null;
+
+/** `sanitizeEvent`, plus whether a time field had to be ignored. */
+const sanitizeEventDetailed = (
+  raw: unknown,
+  seenIds?: Set<string>
+): { event: CalendarEvent; timeIgnored: boolean } | null => {
   if (!isPlainObject(raw)) return null;
   const { id, title, color, createdAt } = raw;
 
@@ -207,26 +268,38 @@ export const sanitizeEvent = (
       : crypto.randomUUID();
   seenIds?.add(cleanId);
 
+  const { ignored: timeIgnored, ...times } = readTimes(raw, start, end);
   return {
-    id: cleanId,
-    title: cleanTitle,
-    start,
-    end,
-    color: cleanColor,
-    reminder: readReminder(raw),
-    createdAt:
-      typeof createdAt === "string" ? createdAt : new Date().toISOString(),
-    // Anything but a literal true is "not done": a hand-typed "yes" must not
-    // silence a reminder
-    done: raw.done === true,
+    event: {
+      id: cleanId,
+      title: cleanTitle,
+      start,
+      end,
+      ...times,
+      color: cleanColor,
+      reminder: readReminder(raw),
+      createdAt:
+        typeof createdAt === "string" ? createdAt : new Date().toISOString(),
+      // Anything but a literal true is "not done": a hand-typed "yes" must not
+      // silence a reminder
+      done: raw.done === true,
+    },
+    timeIgnored,
   };
 };
 
-/** Sorted the way every consumer wants to see them: by date, then by age. */
+/**
+ * Sorted the way every consumer wants to see them: by date, then all-day
+ * entries before timed ones and timed ones by start time, then by age. Entries
+ * with no times compare equal on the time step, so their order is what it
+ * always was.
+ */
 export const sortEvents = (events: CalendarEvent[]): CalendarEvent[] =>
   [...events].sort(
     (a, b) =>
-      a.start.localeCompare(b.start) || a.createdAt.localeCompare(b.createdAt)
+      a.start.localeCompare(b.start) ||
+      (a.startTime ?? "").localeCompare(b.startTime ?? "") ||
+      a.createdAt.localeCompare(b.createdAt)
   );
 
 /**
@@ -243,6 +316,8 @@ export const toFrontmatterEntry = (
   title: event.title,
   start: event.start,
   end: event.end,
+  ...(event.startTime ? { startTime: event.startTime } : {}),
+  ...(event.endTime ? { endTime: event.endTime } : {}),
   color: event.color,
   ...(event.reminder
     ? {

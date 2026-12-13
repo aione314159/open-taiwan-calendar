@@ -1,6 +1,7 @@
 import React, { useId, useState } from "react";
 import classNames from "classnames";
 import { diffDays, shortDate } from "../event/dateMath";
+import { formatRowTime } from "../event/eventTime";
 import { normalizeUpcomingLimit, normalizeUpcomingRange, selectUpcoming } from "../event/upcoming";
 import { useEvents } from "../event/store";
 import type { CalendarEvent } from "../event/types";
@@ -149,8 +150,9 @@ const Upcoming: React.FC<{
                   : t("event.dateRange", { start: shortDate(event.start), end: shortDate(event.end) }),
                 ongoing ? t("upcoming.ongoing") : "",
                 unhandled ? t("upcoming.unhandled") : "",
-                // The round dot already says "reminder"; the time is what is left to tell
-                event.reminder ? event.reminder.time : "",
+                // The event's own time first; the reminder shows as a bell so the
+                // two are not mistaken for one another
+                formatRowTime(event),
               ]
                 .filter(Boolean)
                 .join(" · ")}

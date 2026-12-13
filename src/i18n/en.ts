@@ -677,6 +677,13 @@ export const en = {
   "notice.taskDone": "Done: {text}",
   "notice.taskChanged": "That to-do changed in the note, so nothing was written. The list was refreshed.",
   "dayPanel.markTaskDone": "Mark done: {text}",
+  "problem.timeIgnored": "a start or end time is not a valid HH:mm (or ends before it starts); it is ignored",
+  "quickAdd.fieldEventTime": "Time",
+  "quickAdd.fieldEventTimeDesc": "Optional. Leave empty for an all-day entry. Separate from when the reminder fires.",
+  "quickAdd.eventStartTime": "Starts at",
+  "quickAdd.eventEndTime": "Ends at",
+  "quickAdd.errorBadEventTime": "Start and end time must be HH:mm.",
+  "quickAdd.errorEndTimeBeforeStart": "The end time is before the start time.",
 } as const;
 
 export type TranslationKey = keyof typeof en;

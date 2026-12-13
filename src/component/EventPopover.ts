@@ -3,6 +3,7 @@ import { moment } from "../util/moment";
 import { formatUi } from "../util/uiMoment";
 import { bindUiStyle } from "../util/uiStyle";
 import { diffDays, shortDate } from "../event/dateMath";
+import { formatEventTime } from "../event/eventTime";
 import { formatReminderSummary } from "../event/offsets";
 import { openEditEvent, openMoveEvent, removeEvent, setEventDone } from "../event/commands";
 import { openDailyNote } from "../event/noteStore";
@@ -69,7 +70,7 @@ export const openEventPopover = (app: App, event: CalendarEvent, anchor: HTMLEle
   dot.setCssProps({ "--otc-event-color": event.color });
   head.createSpan({ cls: "otc-popover-title", text: event.title });
 
-  el.createDiv({ cls: "otc-popover-line", text: dateLine(event) });
+  el.createDiv({ cls: "otc-popover-line", text: [dateLine(event), formatEventTime(event)].filter(Boolean).join(" · ") });
   el.createDiv({
     cls: "otc-popover-line is-muted",
     text: dateDistance(event.start, today),

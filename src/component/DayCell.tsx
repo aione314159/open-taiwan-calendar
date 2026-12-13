@@ -125,6 +125,8 @@ const sameEvent = (a: CalendarEvent, b: CalendarEvent): boolean =>
     a.title === b.title &&
     a.start === b.start &&
     a.end === b.end &&
+    a.startTime === b.startTime &&
+    a.endTime === b.endTime &&
     a.color === b.color &&
     a.done === b.done &&
     JSON.stringify(a.reminder) === JSON.stringify(b.reminder));

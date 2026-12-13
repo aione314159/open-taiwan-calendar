@@ -47,6 +47,19 @@ export const eventsOnDate = (
 ): CalendarEvent[] =>
   events.filter((e) => e.start <= dateStr && dateStr <= e.end);
 
+/**
+ * A day's entries in display order: all-day first, then by start time, then as
+ * given. An entry's times belong to its first day, so on any later day of a
+ * multi-day entry it counts as all-day. Stable, so untimed lists keep their order.
+ */
+export const sortForDay = (events: CalendarEvent[], day: string): CalendarEvent[] => {
+  const key = (e: CalendarEvent): string => (e.start === day ? (e.startTime ?? "") : "");
+  return events
+    .map((event, index) => ({ event, index }))
+    .sort((a, b) => key(a.event).localeCompare(key(b.event)) || a.index - b.index)
+    .map((entry) => entry.event);
+};
+
 /** Whether any event overlaps a month, for the year view's dot. */
 export const hasEventInMonth = (
   events: CalendarEvent[],

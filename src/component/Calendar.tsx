@@ -14,7 +14,7 @@ import { isDarkMode } from "src/util/theme";
 import type { Moment } from "src/util/moment";
 import "moment/locale/zh-tw";
 import type { PaneType } from "obsidian";
-import { useEvents } from "../event/store";
+import { sortForDay, useEvents } from "../event/store";
 import { indexByDate, indexByRange, NO_ITEMS } from "../event/dayIndex";
 import { useInlineReminders } from "../event/inlineReminders";
 import { useTaskStats } from "../note/taskStats";
@@ -615,10 +615,12 @@ const Calendar: React.FC<CalendarProps> = ({
         : weekIsos[0];
   const gridFirstIso = mode === "week" ? weekFirstIso : gridIsos[0];
   const gridLastIso = mode === "week" ? weekDays[DAYS_IN_WEEK - 1].format("YYYY-MM-DD") : gridIsos[gridIsos.length - 1];
-  const eventsByDay = useMemo(
-    () => indexByRange(events, gridFirstIso, gridLastIso),
-    [events, gridFirstIso, gridLastIso]
-  );
+  const eventsByDay = useMemo(() => {
+    const index = indexByRange(events, gridFirstIso, gridLastIso);
+    // All-day first, then by start time; entries with no times keep their order
+    for (const [day, list] of index) index.set(day, sortForDay(list, day));
+    return index;
+  }, [events, gridFirstIso, gridLastIso]);
   const inlineByDay = useMemo(() => indexByDate(inlineReminders), [inlineReminders]);
 
   const monthsOfYear = useMemo(() => {

@@ -2,6 +2,7 @@ import { App, MarkdownView, Plugin, TFile, setIcon, setTooltip } from "obsidian"
 import { openEditEvent, openQuickAddEvent, setEventDone } from "../event/commands";
 import { getDateFromFile } from "obsidian-daily-notes-interface";
 import { shortDate } from "../event/dateMath";
+import { formatEventTime } from "../event/eventTime";
 import { formatReminderSummary } from "../event/offsets";
 import { phaseOf } from "../event/phase";
 import { sanitizeEvent, sortEvents } from "../event/sanitize";
@@ -112,7 +113,9 @@ const renderBlock = (app: App, events: CalendarEvent[], noteDate: string | null)
     }
     text.createDiv({
       cls: "otc-event-row-meta",
-      text: `${rangeOf(event)} · ${formatReminderSummary(event.reminder)}`,
+      text: [rangeOf(event), formatEventTime(event), formatReminderSummary(event.reminder)]
+        .filter(Boolean)
+        .join(" · "),
     });
     // Through the same dialog as the list, so a multi-day entry is still
     // written to every one of its notes by the single write path
