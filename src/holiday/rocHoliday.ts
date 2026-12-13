@@ -221,7 +221,22 @@ export const holidayEntriesOf = (
   year: number,
   overrides?: Record<number, RocHolidayEntry[]>
 ): RocHolidayEntry[] =>
-  overrides?.[year] ?? ROC_HOLIDAY_TABLE[year] ?? computeAlgorithmicHolidays(year);
+  overrides?.[year] ?? ROC_HOLIDAY_TABLE[year] ?? algorithmicHolidaysOf(year);
+
+/**
+ * The algorithmic table is a pure function of the year but runs lunar
+ * conversions, and a grid asks for it once per cell. Kept per year; overrides
+ * and the bundled table are consulted before it, so neither is ever shadowed.
+ */
+const algorithmicByYear = new Map<number, RocHolidayEntry[]>();
+const algorithmicHolidaysOf = (year: number): RocHolidayEntry[] => {
+  let entries = algorithmicByYear.get(year);
+  if (!entries) {
+    entries = computeAlgorithmicHolidays(year);
+    algorithmicByYear.set(year, entries);
+  }
+  return entries;
+};
 
 /**
  * ROC holiday information for a given date.

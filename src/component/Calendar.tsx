@@ -13,8 +13,8 @@ import { isDarkMode } from "src/util/theme";
 import type { Moment } from "src/util/moment";
 import "moment/locale/zh-tw";
 import type { PaneType } from "obsidian";
-import { eventsOnDate, hasEventInMonth, useEvents } from "../event/store";
-import { phaseOf } from "../event/phase";
+import { hasEventInMonth, useEvents } from "../event/store";
+import { indexByDate, indexByRange, NO_ITEMS } from "../event/dayIndex";
 import { useInlineReminders } from "../event/inlineReminders";
 import { useTaskStats } from "../note/taskStats";
 import { useActiveNote } from "../state/activeNote";
@@ -25,7 +25,7 @@ import {
   setViewMode,
   useCalendarView,
 } from "../state/view";
-import { formatLabel, formatDate, formatMonth } from "../note/format";
+import { formatLabel, formatMonth } from "../note/format";
 import { noteExists } from "../note/noteOps";
 import { granularityDisabledHint } from "../note/periodicNotes";
 import { useNotes } from "../state/notes";
@@ -37,10 +37,8 @@ import { uiStyleClasses } from "../util/uiStyle";
 import { NoteType } from "../enum";
 import { getLocale, t } from "../i18n";
 import type { TranslationKey } from "../i18n";
-import CellLabel from "./CellLabel";
-import EventBars, { entryTooltipLines } from "./EventBars";
-import { buildLunarFields } from "../note/format";
-import { getRocFestivalLabel } from "../holiday/rocHoliday";
+import DayCell from "./DayCell";
+import type { DayCellActions } from "./DayCell";
 import { setTooltip } from "obsidian";
 import IconButton from "./IconButton";
 import JumpToDate from "./JumpToDate";
@@ -61,32 +59,6 @@ const FLASH_MS = 2000;
  * product decision, not a locale default.
  */
 moment.locale(getLocale() === "zh-TW" ? "zh-tw" : "en", { week: { dow: 1 } });
-
-/**
- * The day's tooltip: date and weekday, the full lunar date, solar term,
- * festival, day off or make-up workday, then the entry lines. Sections with
- * nothing to say are left out.
- */
-const dayTooltip = (
-  date: Moment,
-  overrides: Parameters<typeof getRocFestivalLabel>[1],
-  isDayOff: boolean,
-  isWorkday: boolean,
-  entries: string[]
-): string => {
-  const { chineseYear, chineseMonth, chineseDay, solarTerm } = buildLunarFields(date.toDate());
-  const festival = getRocFestivalLabel(date.toDate(), overrides);
-  return [
-    date.format(t("tooltip.dateFormat")),
-    t("tooltip.lunar", { lunar: `${chineseYear}${chineseMonth}${chineseDay}` }),
-    solarTerm ? t("tooltip.solarTerm", { term: solarTerm }) : "",
-    festival ?? "",
-    isDayOff ? t("tooltip.dayOff") : isWorkday ? t("tooltip.workday") : "",
-    ...entries,
-  ]
-    .filter((line) => line.length > 0)
-    .join("\n");
-};
 
 /** A month grid always draws six whole weeks, so the height never jumps. */
 const WEEKS_IN_GRID = 6;
@@ -496,6 +468,16 @@ const Calendar: React.FC<CalendarProps> = ({
         : anchor.clone().startOf("month").format("YYYY-MM-DD");
   const rovingMonth = (focusIso ?? todayIsoForGrid).slice(0, 7);
 
+  // Entries and inline marks bucketed by day once per repaint, so a cell does
+  // a lookup instead of filtering the whole list
+  const gridFirstIso = gridIsos[0];
+  const gridLastIso = gridIsos[gridIsos.length - 1];
+  const eventsByDay = useMemo(
+    () => indexByRange(events, gridFirstIso, gridLastIso),
+    [events, gridFirstIso, gridLastIso]
+  );
+  const inlineByDay = useMemo(() => indexByDate(inlineReminders), [inlineReminders]);
+
   const monthsOfYear = useMemo(() => {
     const january = anchor.clone().startOf("year");
     return Array.from({ length: MONTHS_IN_YEAR }, (_, offset) =>
@@ -519,122 +501,53 @@ const Calendar: React.FC<CalendarProps> = ({
     [mode, monthsOfYear, holidayOverrides]
   );
 
+  const todayIso = today.format("YYYY-MM-DD");
+  const dayDisabled = !isNoteTypeEnabled(NoteType.DAILY);
+  const dailyDisabledHint = dayDisabled ? granularityDisabledHint(NoteType.DAILY) : undefined;
+
+  // The latest handlers for the cells to call. Assigned during render on
+  // purpose: the memoised cells hold this ref, not the functions, so a render
+  // that changes nothing a cell shows does not repaint it.
+  const cellActions = useRef<DayCellActions>(null as unknown as DayCellActions);
+  cellActions.current = {
+    handlers: (date) => {
+      const { disabled: _disabled, ...handlers } = cellHandlers(date, NoteType.DAILY);
+      return handlers;
+    },
+    dayKey,
+    contextMenu: (event, date, disabled) => {
+      event.preventDefault();
+      onContextMenu(event.nativeEvent, date, NoteType.DAILY, notes[NoteType.DAILY], disabled);
+    },
+  };
+
   const renderDay = (date: Moment) => {
-    const { dateStr, isWork, isHoliday } = formatDate(date, holidayOverrides);
-    const isToday = date.isSame(today, "day");
     const iso = date.format("YYYY-MM-DD");
-    const dayEvents = eventsOnDate(events, iso);
-    // A multi-day entry joins this cell to its neighbours in the same week
-    // row: Monday starts a row and Sunday ends it, so the band breaks there
-    const multiDay = dayEvents.filter((e) => e.start !== e.end);
-    // Every entry on the day is over (or handled): drawn quietly, so the
-    // frames that still matter stand out
-    const todayIso = today.format("YYYY-MM-DD");
-    const eventsPast =
-      dayEvents.length > 0 && dayEvents.every((e) => phaseOf(e, todayIso) === "past");
-    const spanLeft = date.day() !== 1 && multiDay.some((e) => e.start < iso);
-    const spanRight = date.day() !== 0 && multiDay.some((e) => e.end > iso);
     const hasNote = !!noteExists(date, NoteType.DAILY, notes[NoteType.DAILY]);
-    const { disabled, ...handlers } = cellHandlers(date, NoteType.DAILY);
-    // The accessible name lives in a hidden span: aria-label would also be
-    // shown by Obsidian as a tooltip, and the tooltip has its own content
-    const labelId = `${labelPrefix}-${iso}`;
-    const a11yName = [
-      date.format(t("tooltip.dateFormat")),
-      dateStr,
-      isToday ? t("a11y.today") : "",
-      isHoliday && !isWork ? t("tooltip.dayOff") : "",
-      isWork ? t("tooltip.workday") : "",
-      hasNote ? t("a11y.hasNote") : "",
-      dayEvents.length > 0 ? t("a11y.entries", { count: dayEvents.length }) : "",
-      disabled ? t("a11y.disabled") : "",
-    ]
-      .filter(Boolean)
-      .join(t("event.offsetSeparator"));
-    const dayInline = inlineReminders.filter((item) => item.date === iso);
-    const dayTasks = taskProgress && hasNote ? taskStats[iso] : undefined;
-    // Everything about the day in one tooltip on the cell, where the pointer
-    // actually is. With note preview on and a note to show, the preview is
-    // what hovering means, so the tooltip steps aside rather than covering it
-    const tooltip =
-      hoverPreview && hasNote
-        ? ""
-        : dayTooltip(date, holidayOverrides, isHoliday && !isWork, isWork, [
-            ...entryTooltipLines(dayEvents, dayInline, ignoredDuplicates, dayTasks),
-          ]);
-    // A day is never both a holiday and a make-up workday, so at most two of
-    // these are ever present at once
-    const badges: Array<[string, string]> = [
-      ...(isToday ? [["today", t("calendar.badgeToday")] as [string, string]] : []),
-      ...(isHoliday && !isWork
-        ? [["holiday", t("calendar.badgeHoliday")] as [string, string]]
-        : []),
-      ...(isWork ? [["workday", t("calendar.badgeWorkday")] as [string, string]] : []),
-    ];
     return (
-      <div
+      <DayCell
         key={iso}
-        className={classNames("otc-cell", "otc-day", {
-          "is-today": isToday,
-          "is-holiday": isHoliday && !isWork,
-          "is-workday": isWork,
-          "is-weekend": !isWork && (date.day() === 0 || date.day() === 6),
-          "is-outside": !date.isSame(anchor, "month"),
-          // Fading is purely cosmetic; a past day's note stays openable
-          "is-past": pastTimeTransparent && date.isBefore(today, "day"),
-          "is-disabled": disabled,
-          "has-note": hasNote,
-          "has-event": dayEvents.length > 0,
-          "events-past": eventsPast,
-          "span-left": spanLeft,
-          "span-right": spanRight,
-          "is-flash": flashIso === iso,
-          // The daily note open in the editor
-          "is-active-note": activeNote.type === NoteType.DAILY && activeNote.iso === iso,
-        })}
-        {...handlers}
-        aria-labelledby={labelId}
-        data-iso={iso}
-        tabIndex={iso === rovingIso ? 0 : -1}
-        onKeyDown={(event) => {
-          if (!dayKey(event, date)) handlers.onKeyDown?.(event);
-        }}
-        ref={(el: HTMLDivElement | null) => {
-          if (el) setTooltip(el, tooltip, { placement: "top" });
-        }}
-        /* Declared after the spread so it wins: a granularity Periodic Notes
-           has switched off leaves the cell inert for note actions, but adding
-           an event is this plugin's own feature and must stay reachable. */
-        onContextMenu={(event) => {
-          event.preventDefault();
-          onContextMenu(
-            event.nativeEvent,
-            date,
-            NoteType.DAILY,
-            notes[NoteType.DAILY],
-            disabled
-          );
-        }}
-      >
-        <span id={labelId} className="otc-sr-only">
-          {a11yName}
-        </span>
-        <span className="otc-day-number" aria-hidden="true">{date.date()}</span>
-        <CellLabel className="otc-lunar" text={dateStr} />
-        {/* One row rather than three absolutely positioned spans: each badge
-            used to be pinned to the same corner, so a day that is both today
-            and a public holiday drew one on top of the other. */}
-        {badges.length > 0 && (
-          <div className="otc-badges">
-            {badges.map(([key, label]) => (
-              <span key={key} className={classNames("otc-badge", `is-${key}`)}>
-                {label}
-              </span>
-            ))}
-          </div>
-        )}
-        <EventBars events={dayEvents} hasNote={hasNote} inline={dayInline} tasks={dayTasks} />
-      </div>
+        iso={iso}
+        todayIso={todayIso}
+        isToday={date.isSame(today, "day")}
+        isOutside={!date.isSame(anchor, "month")}
+        isFaded={pastTimeTransparent && date.isBefore(today, "day")}
+        isFlash={flashIso === iso}
+        isActiveNote={activeNote.type === NoteType.DAILY && activeNote.iso === iso}
+        isRoving={iso === rovingIso}
+        hasNote={hasNote}
+        disabled={dayDisabled}
+        disabledHint={dailyDisabledHint}
+        hoverPreview={hoverPreview}
+        events={eventsByDay.get(iso) ?? NO_ITEMS}
+        inline={inlineByDay.get(iso) ?? NO_ITEMS}
+        tasks={taskProgress && hasNote ? taskStats[iso] : undefined}
+        ignoredDuplicates={ignoredDuplicates}
+        overrides={holidayOverrides}
+        // Unique per calendar: the sidebar and the floating panel can both be open
+        labelId={`${labelPrefix}-${iso}`}
+        actions={cellActions}
+      />
     );
   };
 
