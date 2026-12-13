@@ -139,9 +139,10 @@ export const en = {
   "settings.layoutCompact": "Compact",
   "settings.uiStyleName": "Interface style",
   "settings.uiStyleDesc":
-    "How the calendar, its panels and its dialogs are drawn. Classic is the flat default; Translucent makes them rounded frosted cards.",
+    "How the calendar, its panels and its dialogs are drawn. Classic is the flat default; Translucent makes them rounded frosted cards; Liquid adds glass capsules, glossy edges and a floating depth.",
   "settings.uiStyleClassic": "Classic",
   "settings.uiStyleTranslucent": "Translucent",
+  "settings.uiStyleLiquid": "Liquid",
   "settings.dotSizeName": "Dot size",
   "settings.dotSizeDesc":
     "How big the dots along the bottom of a date are — the one marking a day that has a note, and one per event.",
