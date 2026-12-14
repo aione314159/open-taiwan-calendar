@@ -21,9 +21,13 @@ export const ARG_MARK = "a:";
  * - `events`: argv[1] and argv[2] are the first and last instants of the range
  *   (ISO 8601), argv[3] is a JSON array of calendar names; prints a JSON array of
  *   `{ calendar, uid, title, start, end, allDay, recurrence, ours }`, where `ours`
- *   marks an event this plugin pushed (so it is not shown back to its author). Events that start
- *   before the end of the range and have not ended before its start are kept, and
- *   so is every repeating event (the caller expands those).
+ *   marks an event this plugin pushed (so it is not shown back to its author). Two queries per
+ *   calendar, merged by uid: the events that overlap the range, and the repeating
+ *   events that start before its end (the caller expands those). One query on
+ *   "starts before the end" alone also returned every past event of the calendar,
+ *   and fetching their fields took over 60 s on a holiday calendar (measured).
+ *   Each query is resolved once and its events read one by one: asking a query
+ *   for a field re-runs it per field (about 5 s each on the same calendar).
  */
 export const READ_SCRIPT = `
 var MARKER = ${JSON.stringify(MARKER_PREFIX)};
@@ -43,26 +47,31 @@ function run(argv) {
     for (var i = 0; i < cals.length; i++) {
       var name = cals[i].name();
       if (wanted.indexOf(name) < 0) continue;
-      var found = cals[i].events.whose({ startDate: { _lessThan: to } });
-      var uids = found.uid();
-      var titles = found.summary();
-      var starts = found.startDate();
-      var ends = found.endDate();
-      var allDay = found.alldayEvent();
-      var recs = found.recurrence();
-      var notes = found.description();
-      for (var k = 0; k < uids.length; k++) {
-        if (!recs[k] && ends[k] < from) continue;
-        out.push({
-          calendar: name,
-          uid: String(uids[k]),
-          title: titles[k] === null ? '' : String(titles[k]),
-          start: starts[k].toISOString(),
-          end: ends[k].toISOString(),
-          allDay: !!allDay[k],
-          recurrence: recs[k] ? String(recs[k]) : '',
-          ours: typeof notes[k] === 'string' && notes[k].indexOf(MARKER) === 0
-        });
+      var seen = {};
+      var queries = [
+        cals[i].events.whose({ _and: [{ endDate: { _greaterThan: from } }, { startDate: { _lessThan: to } }] }),
+        cals[i].events.whose({ _and: [{ recurrence: { _beginsWith: 'FREQ' } }, { startDate: { _lessThan: to } }] })
+      ];
+      for (var q = 0; q < queries.length; q++) {
+        // Resolved once, then read event by event: asking the query for a
+        // field re-runs the query in the Calendar app for every field
+        var found = queries[q]();
+        for (var k = 0; k < found.length; k++) {
+          var p = found[k].properties();
+          var uid = String(p.uid);
+          if (seen[uid]) continue;
+          seen[uid] = true;
+          out.push({
+            calendar: name,
+            uid: uid,
+            title: p.summary === null || p.summary === undefined ? '' : String(p.summary),
+            start: p.startDate.toISOString(),
+            end: p.endDate.toISOString(),
+            allDay: !!p.alldayEvent,
+            recurrence: p.recurrence ? String(p.recurrence) : '',
+            ours: typeof p.description === 'string' && p.description.indexOf(MARKER) === 0
+          });
+        }
       }
     }
     return JSON.stringify(out);
