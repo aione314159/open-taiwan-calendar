@@ -6,6 +6,7 @@ import { shortDate } from "../event/dateMath";
 import { formatEventTime } from "../event/eventTime";
 import { formatReminderSummary } from "../event/offsets";
 import { phaseOf } from "../event/phase";
+import { eventSectionsStore } from "./sections";
 import { sanitizeEvent, sortEvents } from "../event/sanitize";
 import { FRONTMATTER_KEY } from "../event/types";
 import type { CalendarEvent } from "../event/types";
@@ -93,6 +94,7 @@ const renderBlock = (app: App, events: CalendarEvent[], noteDate: string | null)
   );
 
   const today = moment().format("YYYY-MM-DD");
+  const sections = eventSectionsStore.read();
   for (const event of events) {
     const phase = phaseOf(event, today);
     // Same classes as EventListModal's rows, minus the action buttons: the two
@@ -113,6 +115,16 @@ const renderBlock = (app: App, events: CalendarEvent[], noteDate: string | null)
       head.createSpan({
         cls: "otc-event-row-badge",
         text: t("eventList.badgeNow"),
+      });
+    }
+    // The same chip the sidebar lists show, so the note says which part of the
+    // day an entry belongs to without scrolling down to its to-do line
+    const section = sections[event.id];
+    if (section) {
+      const tag = head.createSpan({ cls: "otc-section-tag", text: section });
+      tag.addEventListener("pointerenter", () => {
+        const cut = tag.scrollWidth > tag.clientWidth + 1;
+        setTooltip(tag, cut ? section : "", { placement: "top" });
       });
     }
     text.createDiv({
@@ -195,6 +207,9 @@ export const registerReadingViewEvents = (plugin: Plugin): void => {
   plugin.registerEvent(plugin.app.workspace.on("file-open", syncAll));
   plugin.registerEvent(plugin.app.metadataCache.on("changed", syncAll));
   plugin.register(settingsStore.watch(syncAll));
+  // Sections are read from the note text after the metadata cache settles, so
+  // they can arrive after the block was drawn
+  plugin.register(eventSectionsStore.watch(syncAll));
 
   // The layout is not ready during onload, and a view opened before this has
   // no event coming to announce it

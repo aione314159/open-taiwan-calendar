@@ -2514,6 +2514,12 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   padding: 4px 0;
 }
 
+/* The section chip sits at the end of the title line, after the badge */
+.otc-note-events .otc-event-row-head .otc-section-tag {
+  flex: 0 1 auto;
+  margin-left: auto;
+}
+
 /* ---------- quick-add: which daily notes saving creates
    Always present and given a fixed minimum height, so the line changing as
    dates are typed never moves the buttons below it. */
