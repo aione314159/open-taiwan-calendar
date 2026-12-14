@@ -100,6 +100,15 @@ function owned(ev, id) {
   var note = ev.description();
   return typeof note === 'string' && note.indexOf(markerFor(id)) === 0;
 }
+// The Calendar app silently ignores a delete of a repeating event (measured on a
+// real calendar: the call returns, the event stays). Cut the series down to one
+// occurrence first, which it does accept, then delete; and check, so a delete
+// that still did not happen is reported as failed and not as removed.
+function removeEvent(app, ev) {
+  if (ev.recurrence()) ev.recurrence = 'FREQ=DAILY;INTERVAL=1;COUNT=1';
+  app.delete(ev);
+  try { ev.uid(); return false; } catch (e) { return true; }
+}
 function findById(cal, systemId) {
   var found = cal.events.whose({ uid: systemId });
   return found.length > 0 ? found[0] : null;
@@ -154,8 +163,7 @@ function run(argv) {
         results.push({ id: gone.id, systemId: gone.systemId, result: 'skipped' });
         return;
       }
-      app.delete(ev);
-      results.push({ id: gone.id, systemId: gone.systemId, result: 'removed' });
+      results.push({ id: gone.id, systemId: gone.systemId, result: removeEvent(app, ev) ? 'removed' : 'failed' });
     });
     return JSON.stringify(results);
   }

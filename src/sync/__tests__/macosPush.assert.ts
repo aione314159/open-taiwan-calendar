@@ -114,7 +114,7 @@ const marked = hostile.map((h) => `${ARG_MARK}${h}`);
 const echo = "console.log(JSON.stringify(process.argv.slice(1)))";
 
 // ---- a model of the Calendar app, to run the write program's guard logic ----
-interface FakeEvent { uid: string; description: string; summary: string; mine: boolean }
+interface FakeEvent { uid: string; description: string; summary: string; mine: boolean; recurrence?: string; gone?: boolean }
 const makeApp = (events: FakeEvent[]) => {
   const view = (list: FakeEvent[]) =>
     Object.assign(list.map((e) => proxy(e)), {
@@ -123,12 +123,17 @@ const makeApp = (events: FakeEvent[]) => {
     });
   const proxy = (e: FakeEvent) => ({
     description: () => e.description,
-    uid: () => e.uid,
+    uid: () => {
+      if (e.gone) throw new Error("Can't get object.");
+      return e.uid;
+    },
     set summary(v: string) { e.summary = v; },
     set alldayEvent(_v: boolean) {},
     set startDate(_v: Date) {},
     set endDate(_v: Date) {},
-    set recurrence(_v: string) {},
+    // Read as ev.recurrence(), written as ev.recurrence = ..., as in JXA
+    get recurrence() { return () => e.recurrence ?? ""; },
+    set recurrence(v: string) { e.recurrence = v; },
     raw: e,
   });
   let n = 100;
@@ -148,7 +153,13 @@ const makeApp = (events: FakeEvent[]) => {
       const e: FakeEvent = { uid: `NEW${(n += 1)}`, description: props.description, summary: props.summary, mine: true };
       return proxy(e);
     },
-    delete: (p: { raw: FakeEvent }) => events.splice(events.indexOf(p.raw), 1),
+    // As measured in the real app: deleting a repeating event is silently ignored
+    // unless the series has been cut down to a single occurrence first
+    delete: (p: { raw: FakeEvent }) => {
+      if (p.raw.recurrence && !/COUNT=1(;|$)/.test(p.raw.recurrence)) return;
+      events.splice(events.indexOf(p.raw), 1);
+      p.raw.gone = true;
+    },
   };
   return app;
 };
@@ -163,11 +174,12 @@ const userEvent: FakeEvent = { uid: "USER1", description: "dentist", summary: "D
 const userEventWithMyUid: FakeEvent = { uid: "S9", description: "I wrote this myself", summary: "Mine", mine: false };
 const pushedEvent: FakeEvent = { uid: "S1", description: `${noteFor("a")}`, summary: "Old", mine: true };
 const pushedElsewhere: FakeEvent = { uid: "S2", description: `${noteFor("zzz")}`, summary: "Other id", mine: true };
-const events = [userEvent, userEventWithMyUid, pushedEvent, pushedElsewhere];
+const pushedWeekly: FakeEvent = { uid: "S3", description: `${noteFor("w")}`, summary: "Weekly", mine: true, recurrence: "FREQ=WEEKLY;INTERVAL=1" };
+const events = [userEvent, userEventWithMyUid, pushedEvent, pushedElsewhere, pushedWeekly];
 const item = (id: string, systemId: string | undefined, title: string) => ({ ...(allDay as NonNullable<typeof allDay>), id, systemId, title, body: "b" });
 
 const scanned = parseScan(runScript(events, scanArgs("Work")));
-assert.deepEqual([...scanned], [["a", "S1"], ["zzz", "S2"]], "a scan lists only marked events");
+assert.deepEqual([...scanned], [["a", "S1"], ["zzz", "S2"], ["w", "S3"]], "a scan lists only marked events");
 const out = parseResults(
   runScript(events, pushArgs("Work", {
     items: [
@@ -178,17 +190,19 @@ const out = parseResults(
     ],
     remove: [
       { id: "zzz", systemId: "S2" }, // ours: removed
+      { id: "w", systemId: "S3" }, // ours and repeating: removed all the same
       { id: "u", systemId: "USER1" }, // the user's event: skipped
       { id: "u2", systemId: "S9" }, // the user's event with a marker-less note: skipped
     ],
   }))
 );
-assert.deepEqual(out.map((r) => `${r.id}:${r.result}`), ["a:updated", "q:skipped", "zzz:skipped", "new:created", "zzz:removed", "u:skipped", "u2:skipped"]);
+assert.deepEqual(out.map((r) => `${r.id}:${r.result}`), ["a:updated", "q:skipped", "zzz:skipped", "new:created", "zzz:removed", "w:removed", "u:skipped", "u2:skipped"]);
 assert.equal(userEvent.summary, "Dentist", "an event the user made is unchanged");
 assert.equal(userEventWithMyUid.summary, "Mine");
 assert.ok(events.includes(userEvent) && events.includes(userEventWithMyUid), "and still there");
 assert.equal(pushedEvent.summary, "Updated");
 assert.ok(!events.includes(pushedElsewhere), "the marked one is gone");
+assert.ok(!events.includes(pushedWeekly), "a repeating one too");
 assert.ok(events.some((e) => e.summary === "Fresh" && e.description.startsWith(markerFor("new"))), "new events carry the marker");
 
 const main = async (): Promise<void> => {
