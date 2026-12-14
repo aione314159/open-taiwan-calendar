@@ -1114,9 +1114,9 @@ const Calendar: React.FC<CalendarProps> = ({
       })}
     >
       <div className="otc-toolbar">
-        {/* One row, Apple Calendar style: the heading on the left, the
-            controls on the right. The heading shrinks (and ends in an
-            ellipsis) before any control wraps. */}
+        {/* Apple Calendar style: the heading on the left, the controls on
+            the right. In a narrow panel the controls move to a second row
+            rather than being cut off (styles.css, .otc-toolbar). */}
         <div className="otc-nav-title">
           <div className="otc-title-row">
             {titleParts.map(([type, label]) => {

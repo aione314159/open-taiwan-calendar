@@ -1502,11 +1502,14 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
   padding: 4px;
 }
 
-/* ---------- header: the heading on the left, the controls on the right, one row */
+/* ---------- header: the heading on the left, the controls on the right.
+   When both do not fit on one line the controls move to a second line, whole,
+   instead of being cut off at the panel edge. */
 .otc-toolbar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: 4px 8px;
   margin: 0 0 4px;
   padding-bottom: 4px;
   border-bottom: var(--divider-width) solid var(--divider-color);
@@ -1594,9 +1597,13 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 
 /* ---------- heading: large, left-aligned, ending in an ellipsis before any
    control has to wrap */
+/* Its own width as the basis and no shrinking, so the heading never gets
+   squeezed to make room: the controls wrap first. Only a heading wider than the
+   whole panel shrinks, and then ends in an ellipsis. */
 .otc-nav-title {
-  flex: 1 1 0;
+  flex: 1 0 auto;
   min-width: 0;
+  max-width: 100%;
   text-align: left;
 }
 
@@ -3054,8 +3061,12 @@ body.is-translucent .otc-ui:not(.otc-style-translucent):not(.otc-style-liquid) {
 .otc-toolbar-right {
   flex-shrink: 0;
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 6px;
+  max-width: 100%;
+  margin-left: auto;
 }
 
 /* Previous / Today / next kept together; the group never wraps */
