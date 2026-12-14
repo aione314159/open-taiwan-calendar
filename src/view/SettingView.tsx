@@ -40,7 +40,10 @@ import { IcsFilePicker } from "./ImportIcsModal";
 import type { ExternalCalendarSetting, ExternalStatus } from "src/sync/external";
 import { externalStatusStore, macCalendarListStore } from "src/sync/externalStore";
 import { macosBridgeAvailable } from "src/sync/externalManager";
+import { normalizeMacosPush } from "src/sync/macosPush";
+import type { MacosPushSetting } from "src/sync/macosPush";
 import { refreshMacCalendarList } from "src/sync/macosSource";
+import { countToPush, getPusher, pushStatusStore } from "src/sync/macosPusher";
 import { markSettingRowShapes } from "./settingRowShape";
 
 // Default height/width ratio of the floating panel, keeping the original
@@ -175,6 +178,15 @@ export default class MainSettingTable extends PluginSettingTab {
   /** Redraw when a source finishes loading, so its status line is current. */
   private watchExternalStatus(): void {
     this.plugin.register(
+      pushStatusStore.watch(() => {
+        try {
+          this.update();
+        } catch {
+          // Not rendered yet
+        }
+      })
+    );
+    this.plugin.register(
       macCalendarListStore.watch(() => {
         try {
           this.update();
@@ -204,6 +216,7 @@ export default class MainSettingTable extends PluginSettingTab {
       this.eventsGroup(),
       this.categoriesGroup(),
       this.externalGroup(),
+      ...(macosBridgeAvailable() ? [this.pushGroup()] : []),
       this.eventListGroup(),
       this.noteGroup(),
     ];
@@ -1245,6 +1258,136 @@ export default class MainSettingTable extends PluginSettingTab {
                   ]);
                   this.update();
                 })
+            );
+          },
+        },
+      ],
+    };
+  }
+
+  /** Write part of the push settings and save. */
+  private writePush(patch: Partial<MacosPushSetting>): void {
+    this.plugin.writeOptions(() => ({ macosPush: patch }));
+    this.plugin.saveOptions();
+  }
+
+  private pushStatusLine(): string {
+    const status = pushStatusStore.read();
+    if (status.state === "running") return t("settings.pushStatusRunning");
+    if (status.state === "ok") return t("settings.pushStatusOk", { count: status.pushed, at: status.at });
+    if (status.state === "unauthorized") return t("settings.pushStatusUnauthorized");
+    if (status.state === "idle") return t("settings.pushStatusIdle");
+    return t("settings.pushStatusFailed");
+  }
+
+  /**
+   * The push card: copy the user's own entries into one Calendar app calendar.
+   * Off until the user picks a calendar and confirms what the first push sends.
+   */
+  private pushGroup(): SettingDefinitionItem {
+    const cfg = normalizeMacosPush(this.plugin.options.macosPush);
+    const names = macCalendarListStore.read().names;
+    const choices = [...new Set([...(cfg.calendar ? [cfg.calendar] : []), ...names])];
+    return {
+      type: "group",
+      cls: "otc-card",
+      items: [
+        this.cardHead("upload", t("settings.pushCardTitle"), t("settings.pushCardSubtitle")),
+        {
+          name: t("settings.pushCalendarName"),
+          searchable: false,
+          render: (setting: Setting) => {
+            setting.setName(t("settings.pushCalendarName")).setDesc(t("settings.pushCalendarDesc"));
+            setting.addExtraButton((button) =>
+              button
+                .setIcon("refresh-cw")
+                .setTooltip(t("settings.externalRefresh"))
+                .onClick(() => {
+                  void refreshMacCalendarList();
+                })
+            );
+            setting.addDropdown((dropdown) => {
+              dropdown.addOption("", t("settings.pushCalendarNone"));
+              for (const name of choices) dropdown.addOption(name, name);
+              dropdown.setValue(cfg.calendar);
+              dropdown.setDisabled(cfg.enabled);
+              dropdown.onChange((value) => {
+                // A new target starts from nothing: what was pushed elsewhere is not tracked any more
+                this.writePush({ calendar: value, confirmed: false, mapping: [] });
+              });
+            });
+          },
+        },
+        {
+          name: t("settings.pushToggleName"),
+          searchable: false,
+          render: (setting: Setting) => {
+            setting.setName(t("settings.pushToggleName")).setDesc(t("settings.pushToggleDesc"));
+            setting.addToggle((toggle) =>
+              toggle.setValue(cfg.enabled).onChange((on) => {
+                if (!on) {
+                  this.writePush({ enabled: false });
+                  return;
+                }
+                toggle.setValue(false);
+                if (cfg.calendar === "") {
+                  new Notice(t("settings.pushNeedCalendar"));
+                  return;
+                }
+                createConfirmationDialog({
+                  ctx: this.app,
+                  title: t("settings.pushConfirmTitle"),
+                  text: t("settings.pushConfirmText", { count: countToPush(), calendar: cfg.calendar }),
+                  cta: t("settings.pushConfirmCta"),
+                  onAccept: async () => {
+                    this.writePush({ enabled: true, confirmed: true });
+                    await getPusher()?.run();
+                  },
+                });
+              })
+            );
+          },
+        },
+        this.paragraph(this.pushStatusLine(), (el) => el.setText(this.pushStatusLine())),
+        {
+          name: t("settings.pushAgain"),
+          searchable: false,
+          render: (setting: Setting) => {
+            setting.setName(t("settings.pushAgain")).setDesc(t("settings.pushAgainDesc"));
+            setting.addButton((button) =>
+              button
+                .setButtonText(t("settings.pushAgain"))
+                .setDisabled(!cfg.enabled)
+                .onClick(() => {
+                  void getPusher()?.run({ all: true });
+                })
+            );
+          },
+        },
+        {
+          name: t("settings.pushRemove"),
+          searchable: false,
+          render: (setting: Setting) => {
+            setting.setName(t("settings.pushRemove")).setDesc(t("settings.pushRemoveDesc"));
+            setting.addButton((button) =>
+              button
+                .setButtonText(t("settings.pushRemove"))
+                .setDestructive()
+                .setDisabled(cfg.calendar === "")
+                .onClick(() =>
+                  createConfirmationDialog({
+                    ctx: this.app,
+                    title: t("settings.pushRemoveTitle"),
+                    text: t("settings.pushRemoveText", { calendar: cfg.calendar }),
+                    cta: t("settings.pushRemoveCta"),
+                    onAccept: async () => {
+                      // Off first, so nothing is pushed straight back
+                      this.writePush({ enabled: false });
+                      const removed = (await getPusher()?.removeAll()) ?? 0;
+                      new Notice(t("settings.pushRemoved", { count: removed }));
+                    },
+                  })
+                )
             );
           },
         },

@@ -50,7 +50,7 @@ English · <a href="./README.zh-TW.md">繁體中文</a>
 - Dot size (small / medium / large) and hover preview are settings, alongside the normal / compact layout.
 - Traditional Chinese and English interface, following the Obsidian display language.
 - Export your entries to an `.ics` file (all-day and timed, with reminders and repeat rules) and import an `.ics` file with a preview, matching events by UID so importing twice never duplicates anything.
-- Show events from an `.ics` file in your vault, or from the macOS Calendar app, as a read-only layer beside your own entries; nothing from it is written into your notes.
+- Show events from an `.ics` file in your vault, or from the macOS Calendar app, as a read-only layer beside your own entries; nothing from it is written into your notes. On macOS you can also push your own entries one way into a Calendar app calendar (off by default).
 - No network access whatsoever. The holiday table ships with the plugin, and a CI step fails the release if any network call site appears in the bundle.
 
 ## Requirements
@@ -62,6 +62,7 @@ Periodic notes come from either the core **Daily Notes** plugin or the community
 The plugin makes no network requests. Two optional features touch things outside the vault, and both are off until you turn them on:
 
 - **macOS Calendar app (read, macOS desktop only).** When you add the "macOS Calendar app" source under Settings > External calendars, the plugin starts the system tool `osascript` as a local subprocess to read the events of the calendars you tick in the Calendar app. macOS asks you to allow Obsidian to control Calendar, and you can revoke that at any time under System Settings > Privacy & Security > Automation. The data never leaves your computer, no network is used and no password is involved. The script the tool runs is fixed inside the plugin; calendar names are handed over as separate arguments and are never part of the script text. The source is neither shown nor loaded on Windows, Linux or mobile.
+- **Push to the macOS Calendar app (write, macOS desktop only, off by default).** Under Settings > Push to the Calendar app you can choose one calendar and have your own entries copied into it, one way. Turning it on shows how many entries will be sent and asks you to confirm. It uses the same `osascript` subprocess and the same Calendar permission, and the data stays on your computer. Every pushed event starts its notes with a marker (`[open-taiwan-calendar:<id>]`); the plugin only ever changes or deletes events that carry it, never one you created in the Calendar app. The mapping between entries and Calendar events is kept in the plugin's own data, not in your notes, and is rebuilt from the markers if it is lost. "Push everything again" resends all entries, and "Remove everything I pushed" deletes only the marked events. Reminders are not sent.
 - **`.ics` files.** Export and import read and write ordinary files inside your vault, and an external calendar file is only read.
 
 ## Usage

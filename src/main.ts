@@ -13,6 +13,8 @@ import {
 } from "./event/inlineReminders";
 import { convertInline } from "./event/inlineConvert";
 import { normalizeExternalCalendars } from "./sync/external";
+import { normalizeMacosPush } from "./sync/macosPush";
+import { startMacosPush } from "./sync/macosPusher";
 import { startExternalCalendars } from "./sync/externalManager";
 import { startEventSections } from "./note/sections";
 import { startTaskStats } from "./note/taskStats";
@@ -359,6 +361,12 @@ export default class OpenTaiwanCalendarPlugin extends Plugin {
       startTaskStats(this);
       startEventSections(this);
       startExternalCalendars(this);
+      startMacosPush(this, {
+        write: (next) => {
+          this.writeOptions(() => ({ macosPush: next }));
+          this.saveOptions();
+        },
+      });
       startActiveNoteTracking(this);
       // A reminder due at 09:00 in a vault that was not open at 09:00 has to
       // appear on opening rather than be skipped for the day
@@ -485,6 +493,9 @@ export default class OpenTaiwanCalendarPlugin extends Plugin {
     // External calendars come from arbitrary JSON too; the list replaces rather than merges
     if (options.externalCalendars !== undefined) {
       options.externalCalendars = normalizeExternalCalendars(options.externalCalendars);
+    }
+    if (options.macosPush !== undefined) {
+      options.macosPush = normalizeMacosPush(options.macosPush);
     }
     const { holidayOverrides, ...rest } = options;
     const { value, dropped } = sanitizeOverrides(holidayOverrides);

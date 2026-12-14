@@ -41,7 +41,7 @@ export class MacosCalendarSource implements ExternalSource {
  * makes, so it is where the system's permission prompt appears; the answer (or
  * the reason there is none) lands in the stores the settings page reads.
  */
-export const refreshMacCalendarList = async (sourceId: string): Promise<void> => {
+export const refreshMacCalendarList = async (sourceId?: string): Promise<void> => {
   macCalendarListStore.write({ state: "loading", names: macCalendarListStore.read().names });
   try {
     const names = await listCalendars(await fetchExecFile());
@@ -49,6 +49,8 @@ export const refreshMacCalendarList = async (sourceId: string): Promise<void> =>
   } catch (error) {
     const state = error instanceof BridgeError ? error.failure : "unavailable";
     macCalendarListStore.write({ state, names: [] });
-    externalStatusStore.write({ ...externalStatusStore.read(), [sourceId]: { state, count: 0 } });
+    if (sourceId !== undefined) {
+      externalStatusStore.write({ ...externalStatusStore.read(), [sourceId]: { state, count: 0 } });
+    }
   }
 };

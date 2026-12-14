@@ -86,6 +86,8 @@ export interface RawMacEvent {
   end: string;
   allDay: boolean;
   recurrence: string;
+  /** Pushed by this plugin: not shown back. */
+  ours: boolean;
 }
 
 export const parseMacEvents = (stdout: string): RawMacEvent[] => {
@@ -105,6 +107,7 @@ export const parseMacEvents = (stdout: string): RawMacEvent[] => {
       end: r.end,
       allDay: r.allDay === true,
       recurrence: typeof r.recurrence === "string" ? r.recurrence : "",
+      ours: r.ours === true,
     });
   }
   return result;
@@ -127,6 +130,8 @@ export const expandMacEvents = (
 ): ExternalEvent[] => {
   const out: ExternalEvent[] = [];
   for (const event of raw) {
+    // What this plugin pushed is its own entry already; showing it again would double it
+    if (event.ours) continue;
     const startAt = new Date(event.start);
     const endAt = new Date(event.end);
     const start = localDate(startAt);
