@@ -74,14 +74,17 @@ const run = async (): Promise<void> => {
   };
   const range = { from: "2026-12-01", to: "2026-12-31" };
   await readCalendarEvents(fake, hostile, range, { id: "m", name: "Mac", color: "#3d5a80" });
-  assert.equal(seen.length, 1);
-  assert.equal(seen[0][0], OSASCRIPT);
-  assert.equal(seen[0][4], READ_SCRIPT);
-  assert.equal(seen[0][5], `${ARG_MARK}events`);
-  assert.deepEqual(JSON.parse(seen[0][8].slice(ARG_MARK.length)), hostile, "names reach the script as JSON data, unchanged");
+  // One run per calendar, so the time limit is per calendar
+  assert.equal(seen.length, hostile.length);
+  seen.forEach((call, i) => {
+    assert.equal(call[0], OSASCRIPT);
+    assert.equal(call[4], READ_SCRIPT);
+    assert.equal(call[5], `${ARG_MARK}events`);
+    assert.deepEqual(JSON.parse(call[8].slice(ARG_MARK.length)), [hostile[i]], "each name reaches the script as JSON data, unchanged");
+  });
   // No names: nothing is run at all
   await readCalendarEvents(fake, [], range, { id: "m", name: "Mac", color: "#3d5a80" });
-  assert.equal(seen.length, 1);
+  assert.equal(seen.length, hostile.length);
 
   // ---- limits: a process that never ends, or never stops talking, is stopped ----
   await assert.rejects(

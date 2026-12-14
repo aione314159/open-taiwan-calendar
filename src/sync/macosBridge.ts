@@ -174,6 +174,11 @@ export const readCalendarEvents = async (
   // range here is local days
   const from = `${addDays(range.from, -1)}T00:00:00.000Z`;
   const to = `${addDays(range.to, 2)}T00:00:00.000Z`;
-  const stdout = await run(exec, ["events", from, to, JSON.stringify(names)]);
-  return expandMacEvents(parseMacEvents(stdout), range, source);
+  // One run per calendar, so the time limit applies to each calendar and not to
+  // their sum: a single holiday calendar takes about 12 s (measured)
+  const raw: RawMacEvent[] = [];
+  for (const name of names) {
+    raw.push(...parseMacEvents(await run(exec, ["events", from, to, JSON.stringify([name])])));
+  }
+  return expandMacEvents(raw, range, source);
 };
